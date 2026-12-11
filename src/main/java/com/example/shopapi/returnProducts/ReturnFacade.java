@@ -77,21 +77,21 @@ public class ReturnFacade {
     }
 
     public void approve(Long id){
-        ReturnRequest request = returnService.getById(id);
+        ReturnRequest request = returnService.getByIdForUpdate(id);
         workflowService.approve(request);
 
         log.info("Return is approved");
     }
 
     public void reject(Long id){
-        ReturnRequest request = returnService.getById(id);
+        ReturnRequest request = returnService.getByIdForUpdate(id);
         workflowService.reject(request);
 
         log.info("Return is rejected");
     }
 
     public void complete(Long id){
-        ReturnRequest request = returnService.getById(id);
+        ReturnRequest request = returnService.getByIdForUpdate(id);
         workflowService.complete(request);
 
         log.info("Return is completed");

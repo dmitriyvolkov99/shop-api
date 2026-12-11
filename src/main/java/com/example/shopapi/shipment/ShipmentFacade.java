@@ -1,5 +1,7 @@
 package com.example.shopapi.shipment;
 
+import com.example.shopapi.common.exception.business.ShipmentStatusException;
+import com.example.shopapi.order.enums.CustomerOrderStatus;
 import com.example.shopapi.shipment.dto.ShipRequest;
 import com.example.shopapi.shipment.dto.ShipmentResponse;
 import com.example.shopapi.user.entities.User;
@@ -44,9 +46,14 @@ public class ShipmentFacade {
             Long id
     ){
         Shipment shipment = shipmentService.getById(id);
-        shipmentService.process(shipment);
 
-        log.info("Shipment is processed");
+        if (shipment.getOrder().getStatus() != CustomerOrderStatus.PAID) {
+            throw new ShipmentStatusException(
+                    "Order must be paid before shipment processing"
+            );
+        }
+
+        shipmentService.process(shipment);
     }
 
     public void ship(

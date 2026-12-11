@@ -51,7 +51,9 @@ services:
 
     environment:
       SPRING_PROFILES_ACTIVE: docker
-
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - uploads-data:/app/uploads
     networks:
       - backend-network
 
@@ -93,3 +95,4 @@ networks:
 volumes:
   postgres-data:
   redis-data:
+  uploads-data:

@@ -56,11 +56,12 @@ public class CheckoutService {
 
         applyCoupon(order, request, user);
         attachShippingAddress(order, user);
-        reserveInventory(order, cart);
         createPayment(order, request);
         createShipment(order);
 
         CustomerOrder saved = customerOrderService.save(order);
+
+        reserveInventory(saved, cart);
         couponUsageService.recordIfPresent(saved);
         cartService.clear(cart);
         return saved;

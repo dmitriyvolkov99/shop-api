@@ -26,7 +26,8 @@ RUN apt-get update \
 
 COPY --from=build /app/target/*.jar app.jar
 
-RUN chown appuser:appuser app.jar
+RUN mkdir -p /app/uploads \
+    && chown appuser:appuser app.jar /app/uploads
 
 USER appuser
 

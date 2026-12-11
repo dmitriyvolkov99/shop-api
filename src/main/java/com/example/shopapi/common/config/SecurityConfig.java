@@ -55,7 +55,8 @@ public class SecurityConfig {
             "/categories/{id}",
             "/api/brands",
             "/api/brands/active",
-            "/api/brands/{id}"
+            "/api/brands/{id}",
+            "/uploads/**"
     };
 
     @Bean

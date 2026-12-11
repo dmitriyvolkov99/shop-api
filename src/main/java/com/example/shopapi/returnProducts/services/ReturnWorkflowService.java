@@ -43,22 +43,9 @@ public class ReturnWorkflowService {
         CustomerOrder order =
                 request.getOrder();
 
-
-        paymentService.refundIfPaid(
-                order
-        );
-
-
-        inventoryService.restoreFromOrder(
-                order
-        );
-
-
-        returnService.complete(
-                request
-        );
-
-
+        returnService.complete(request);
         order.completeReturn();
+        paymentService.refundIfPaid(order);
+        inventoryService.restoreFromOrder(order);
     }
 }

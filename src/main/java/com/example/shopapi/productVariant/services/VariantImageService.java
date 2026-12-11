@@ -1,5 +1,6 @@
 package com.example.shopapi.productVariant.services;
 
+import com.example.shopapi.common.storage.FileStorage;
 import com.example.shopapi.product.dto.ImageMetadata;
 import com.example.shopapi.product.services.ImageUploadService;
 import com.example.shopapi.productVariant.dto.VariantImageResponse;
@@ -27,6 +28,7 @@ public class VariantImageService {
     private final ImageRulesService rules;
     private final ImageFactory imageFactory;
     private final ImageUploadService imageUploadService;
+    private final FileStorage fileStorage;
 
     @Transactional(readOnly = true)
     public List<VariantImageResponse> getImages(
@@ -119,6 +121,7 @@ public class VariantImageService {
         boolean wasPrimary = image.isPrimaryImage();
 
         variant.removeImage(image);
+        fileStorage.deleteAfterCommit(image.getImageUrl());
 
         if (wasPrimary) {
             variant.getImages()

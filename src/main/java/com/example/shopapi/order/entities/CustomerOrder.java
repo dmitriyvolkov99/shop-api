@@ -156,8 +156,17 @@ public class CustomerOrder extends BaseEntity {
         return status.canReturn();
     }
 
+    private static final int RETURN_WINDOW_DAYS = 14;
+
     public void requestReturn(){
         requireStatus(CustomerOrderStatus.DELIVERED);
+
+        if (deliveredAt != null
+                && deliveredAt.plusDays(RETURN_WINDOW_DAYS)
+                .isBefore(LocalDateTime.now())) {
+            throw new OrderStatusException("Return period has expired");
+        }
+
         status = CustomerOrderStatus.RETURN_REQUESTED;
     }
 

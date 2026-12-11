@@ -9,6 +9,8 @@ project.txt
 tree.txt
 !.env.example
 
+uploads/
+
 ### STS ###
 .apt_generated
 .classpath

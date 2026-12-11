@@ -11,25 +11,27 @@ import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-@Testcontainers
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
 public abstract class IntegrationTest {
 
-    @Container
     @SuppressWarnings("resource")
-    static PostgreSQLContainer<?> postgres =
+    static final PostgreSQLContainer<?> postgres =
             new PostgreSQLContainer<>(DockerImageName.parse("postgres:17"))
                     .withDatabaseName("shop")
                     .withUsername("postgres")
                     .withPassword("shoppassword");
 
-    @Container
     @SuppressWarnings("resource")
-    static GenericContainer<?> redis =
+    static final GenericContainer<?> redis =
             new GenericContainer<>(DockerImageName.parse("redis:8-alpine"))
                     .withExposedPorts(6379);
+
+    static {
+        postgres.start();
+        redis.start();
+    }
 
 
     @DynamicPropertySource

@@ -60,7 +60,7 @@ public class CustomerOrderItem extends BaseEntity {
     @Column(nullable = false)
     private String sku;
 
-    @Column(nullable = false)
+    @Column
     private String imageUrl;
 
     @Column(nullable = false)
@@ -73,11 +73,16 @@ public class CustomerOrderItem extends BaseEntity {
     private BigDecimal totalPrice;
 
     public void calculateTotalPrice() {
+        if (unitPrice == null || quantity == null) {
+            return;
+        }
+
         this.totalPrice =
                 unitPrice.multiply(
                         BigDecimal.valueOf(quantity)
                 );
     }
+
     public void setQuantity(Integer quantity) {
         this.quantity = quantity;
         calculateTotalPrice();

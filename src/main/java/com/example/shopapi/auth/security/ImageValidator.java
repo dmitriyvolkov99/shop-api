@@ -15,8 +15,7 @@ public class ImageValidator {
     private static final Set<String> ALLOWED_TYPES =
             Set.of(
                     "image/jpeg",
-                    "image/png",
-                    "image/webp"
+                    "image/png"
             );
 
     public void validate(

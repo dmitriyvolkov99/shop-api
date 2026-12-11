@@ -1,6 +1,7 @@
 package com.example.shopapi.reviews.services;
 
 import com.example.shopapi.common.exception.runtime.BadRequestException;
+import com.example.shopapi.common.storage.FileStorage;
 import com.example.shopapi.product.dto.ImageMetadata;
 import com.example.shopapi.product.services.ImageFactory;
 import com.example.shopapi.product.services.ImageRulesService;
@@ -27,6 +28,7 @@ public class ReviewImageService {
     private final ImageFactory imageFactory;
     private final ImageRulesService imageRulesService;
     private final ReviewImageRepository reviewImageRepository;
+    private final FileStorage fileStorage;
 
     public void addImages(
             Long reviewId,
@@ -68,6 +70,7 @@ public class ReviewImageService {
 
         Review review = image.getReview();
         review.getImages().remove(image);
+        fileStorage.deleteAfterCommit(image.getImageUrl());
 
         imageRulesService.normalizeSortOrder(
                 review.getImages()

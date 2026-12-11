@@ -1,9 +1,11 @@
 package com.example.shopapi.reviews.services;
 
 import com.example.shopapi.common.exception.notFound.ReviewNotFoundException;
+import com.example.shopapi.common.storage.FileStorage;
 import com.example.shopapi.reviews.ReviewStatus;
 import com.example.shopapi.reviews.entities.Review;
 import com.example.shopapi.reviews.repositories.ReviewRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -11,13 +13,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class ReviewService {
 
     private final ReviewRepository repository;
+    private final FileStorage fileStorage;
 
-    public ReviewService(ReviewRepository repository) {
-        this.repository = repository;
-    }
 
     public Review save(
             Review review
@@ -33,6 +34,9 @@ public class ReviewService {
     }
 
     public void delete(Review review) {
+        review.getImages().forEach(image ->
+                fileStorage.deleteAfterCommit(image.getImageUrl())
+        );
         repository.delete(review);
     }
 

@@ -117,4 +117,10 @@ public class ReturnService {
     ) {
         request.complete();
     }
+
+
+    public ReturnRequest getByIdForUpdate(Long id) {
+        return returnRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ReturnNotFoundException(id));
+    }
 }

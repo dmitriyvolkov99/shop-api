@@ -91,7 +91,13 @@ public class CustomerOrderFactory {
         item.setVariant(variant);
         item.setProductName(variant.getProduct().getName());
         item.setSku(variant.getSku());
-        item.setImageUrl(productImageService.getMainImage(variant));
+        String imageUrl = productImageService.getMainImage(variant);
+
+        if (imageUrl == null) {
+            imageUrl = productImageService.getMainImage(variant.getProduct());
+        }
+
+        item.setImageUrl(imageUrl);
         item.setQuantity(cartItem.getQuantity());
         item.setUnitPrice(price.finalUnitPrice());
         item.calculateTotalPrice();

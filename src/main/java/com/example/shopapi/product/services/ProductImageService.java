@@ -1,5 +1,6 @@
 package com.example.shopapi.product.services;
 
+import com.example.shopapi.common.storage.FileStorage;
 import com.example.shopapi.product.dto.ImageMetadata;
 import com.example.shopapi.product.dto.ProductImageResponse;
 import com.example.shopapi.product.entities.Product;
@@ -27,6 +28,7 @@ public class ProductImageService {
     private final ImageUploadService imageUploadService;
     private final ImageRulesService rules;
     private final ImageFactory imageFactory;
+    private final FileStorage fileStorage;
 
     @Transactional(readOnly = true)
     public List<ProductImageResponse> getImages(Product product) {
@@ -113,6 +115,7 @@ public class ProductImageService {
         boolean wasPrimary = image.isPrimaryImage();
 
         product.removeImage(image);
+        fileStorage.deleteAfterCommit(image.getImageUrl());
 
         if (wasPrimary) {
             product.getImages()
