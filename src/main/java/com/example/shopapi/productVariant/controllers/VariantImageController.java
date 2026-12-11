@@ -26,7 +26,6 @@ public class VariantImageController {
     private final VariantImageFacade facade;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('USER','ADMIN')")
     public List<VariantImageResponse> getImages(
             @PathVariable Long productId,
             @PathVariable Long variantId

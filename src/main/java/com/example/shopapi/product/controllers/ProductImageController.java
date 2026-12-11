@@ -26,7 +26,6 @@ public class ProductImageController {
     private final ProductImageFacade productImageFacade;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('USER','ADMIN')")
     public List<ProductImageResponse> getImages(
             @PathVariable Long productId
     ) {

@@ -16,20 +16,13 @@ import java.util.Optional;
 public interface ProductRepository extends JpaRepository<Product, Long>,
         JpaSpecificationExecutor<Product> {
     @Query("""
-    select distinct p
-    from Product p
-
-    left join fetch p.category
-    left join fetch p.user
-
-    left join fetch p.images
-
-    left join fetch p.variants v
-    left join fetch v.attributes
-    left join fetch v.images
-
-    where p.id = :id
-""")
+        select p
+        from Product p
+        left join fetch p.category
+        left join fetch p.user
+        left join fetch p.brand
+        where p.id = :id
+    """)
     Optional<Product> findByIdWithRelations(
             @Param("id") Long id
     );
@@ -37,7 +30,7 @@ public interface ProductRepository extends JpaRepository<Product, Long>,
     @EntityGraph(attributePaths = {
             "user",
             "category",
-            "images"
+            "brand"
     })
     Page<Product> findAll(
             Specification<Product> spec,
@@ -46,20 +39,13 @@ public interface ProductRepository extends JpaRepository<Product, Long>,
 
 
     @Query("""
-    select distinct p
-    from Product p
-
-    left join fetch p.category
-    left join fetch p.user
-
-    left join fetch p.images
-
-    left join fetch p.variants v
-    left join fetch v.attributes
-    left join fetch v.images
-
-    where p.id in :ids
-""")
+        select p
+        from Product p
+        left join fetch p.category
+        left join fetch p.user
+        left join fetch p.brand
+        where p.id in :ids
+    """)
     List<Product> findAllByIdsWithRelations(
             @Param("ids") List<Long> ids
     );

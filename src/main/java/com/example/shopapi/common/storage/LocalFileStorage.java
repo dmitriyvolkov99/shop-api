@@ -52,7 +52,26 @@ public class LocalFileStorage implements FileStorage {
             throw new IllegalStateException("Could not store file", e);
         }
 
-        return PUBLIC_PREFIX + directory + "/" + name;
+        String publicPath = PUBLIC_PREFIX + directory + "/" + name;
+        deleteOnRollback(publicPath);
+        return publicPath;
+    }
+
+    private void deleteOnRollback(String publicPath) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            return;
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCompletion(int status) {
+                        if (status != STATUS_COMMITTED) {
+                            delete(publicPath);
+                        }
+                    }
+                }
+        );
     }
 
     @Override

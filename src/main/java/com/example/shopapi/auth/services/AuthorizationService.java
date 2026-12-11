@@ -51,7 +51,17 @@ public class AuthorizationService {
     }
 
     public void requireProductAccess(Product product) {
-        requireOwner(product.getUser().getId());
+        if (isAdmin()) {
+            return;
+        }
+
+        User owner = product.getUser();
+
+        if (owner == null) {
+            throw new AccessDeniedException("Access denied");
+        }
+
+        requireOwner(owner.getId());
     }
 
     public void requireOrderAccess(CustomerOrder order) {

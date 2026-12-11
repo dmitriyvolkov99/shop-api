@@ -10,6 +10,7 @@ import com.example.shopapi.product.services.ProductService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -17,6 +18,7 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class ProductImageFacade {
 
     private final ProductService productService;
@@ -24,6 +26,7 @@ public class ProductImageFacade {
     private final ProductImageService productImageService;
     private final ImageUploadService imageUploadService;
 
+    @Transactional(readOnly = true)
     public List<ProductImageResponse> getImages(Long productId) {
         Product product = productService.getProduct(productId);
 

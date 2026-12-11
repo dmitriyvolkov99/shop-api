@@ -12,6 +12,7 @@ import com.example.shopapi.auth.services.AuthorizationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class VariantImageFacade {
 
     private final ProductService productService;
@@ -27,6 +29,7 @@ public class VariantImageFacade {
     private final ImageUploadService imageUploadService;
     private final VariantImageService variantImageService;
 
+    @Transactional(readOnly = true)
     public List<VariantImageResponse> getImages(
             Long productId,
             Long variantId

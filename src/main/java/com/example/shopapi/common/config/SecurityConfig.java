@@ -50,6 +50,8 @@ public class SecurityConfig {
             "/products/{id}/also-bought",
             "/products/trending",
             "/products/{productId}/reviews",
+            "/products/{productId}/images",
+            "/products/{productId}/variants/{variantId}/images",
             "/categories",
             "/categories/tree",
             "/categories/{id}",

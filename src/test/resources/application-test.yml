@@ -8,3 +8,8 @@ spring:
 
   mail:
     host: localhost
+
+
+app:
+  storage:
+    upload-dir: ${java.io.tmpdir}/shop-api-test-uploads
