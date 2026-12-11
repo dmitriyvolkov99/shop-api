@@ -1,6 +1,6 @@
 package com.example.shopapi.promotion.engine;
 
-import com.example.shopapi.card.entities.Cart;
+import com.example.shopapi.cart.entities.Cart;
 import com.example.shopapi.order.entities.CustomerOrder;
 import com.example.shopapi.productVariant.entities.ProductVariant;
 import com.example.shopapi.user.entities.User;

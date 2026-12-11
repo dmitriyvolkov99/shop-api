@@ -1,6 +1,6 @@
 package com.example.shopapi.order.services;
 
-import com.example.shopapi.coupon.services.CouponUsageService;
+import com.example.shopapi.common.exception.business.OrderStatusException;
 import com.example.shopapi.inventory.InventoryReservationService;
 import com.example.shopapi.order.entities.CustomerOrder;
 import com.example.shopapi.order.entities.CustomerOrderItem;
@@ -14,6 +14,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -23,9 +25,11 @@ public class OrderWorkflowService {
     private final ShipmentService shipmentService;
     private final InventoryReservationService reservationService;
     private final ProductEventService productEventService;
-    private final CouponUsageService couponUsageService;
 
     public void pay(CustomerOrder order) {
+        if (order.getPaymentExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new OrderStatusException("Payment time has expired");
+        }
         Payment payment = order.getPayment();
 
         paymentService.success(payment);
@@ -33,10 +37,6 @@ public class OrderWorkflowService {
         reservationService.confirmByOrder(order);
 
         order.pay();
-
-        couponUsageService.recordIfPresent(
-                order
-        );
     }
 
     public void ship(CustomerOrder order, String carrier, String trackingNumber) {

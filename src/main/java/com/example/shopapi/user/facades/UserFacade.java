@@ -1,7 +1,10 @@
 package com.example.shopapi.user.facades;
 
+import com.example.shopapi.auth.services.AuthLinkBuilder;
 import com.example.shopapi.auth.services.AuthorizationService;
 import com.example.shopapi.auth.services.CurrentUserService;
+import com.example.shopapi.auth.services.EmailVerificationService;
+import com.example.shopapi.auth.services.MailService;
 import com.example.shopapi.user.UserFilter;
 import com.example.shopapi.user.dto.UpdateUserProfileRequest;
 import com.example.shopapi.user.dto.UserCreateRequest;
@@ -16,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.mail.MailException;
 import org.springframework.stereotype.Service;
 
 @Slf4j
@@ -28,6 +32,10 @@ public class UserFacade {
     private final AuthorizationService authorizationService;
     private final CurrentUserService currentUserService;
     private final UserProfileService userProfileService;
+
+    private final EmailVerificationService emailVerificationService;
+    private final MailService mailService;
+    private final AuthLinkBuilder authLinkBuilder;
 
     public UserResponse create(UserCreateRequest request) {
         User user = userService.create(request);
@@ -58,11 +66,32 @@ public class UserFacade {
     ) {
         User user = userService.getUser(id);
         authorizationService.requireUserAccess(user);
-        User updated = userService.update(user, request);
 
-        log.info("User is uodated");
+        String oldEmail = user.getEmail();
+
+        User updated = userService.update(user, request);
+        log.info("User is updated");
+
+        if (!oldEmail.equalsIgnoreCase(updated.getEmail())) {
+            sendVerificationEmail(updated);
+        }
 
         return userMapper.toResponse(updated);
+    }
+
+    private void sendVerificationEmail(User user) {
+        try {
+            String token = emailVerificationService.recreateToken(user);
+
+            mailService.send(
+                    user.getEmail(),
+                    "Verify your email",
+                    "Please verify your new email:\n"
+                            + authLinkBuilder.verifyEmail(token)
+            );
+        } catch (MailException e) {
+            log.warn("Verification email was not sent for userId={}", user.getId(), e);
+        }
     }
 
     public void delete(Long id) {

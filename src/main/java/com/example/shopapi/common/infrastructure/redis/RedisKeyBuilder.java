@@ -50,16 +50,6 @@ public class RedisKeyBuilder {
         return String.format("%s:recently:viewed:%d", properties.getPrefix(), userId);
     }
 
-    public String userSessions(
-            Long userId
-    ) {
-        return String.format(
-                "%s:user:sessions:%d",
-                properties.getPrefix(),
-                userId
-        );
-    }
-
 
     public String trendingProducts() {
         return String.format(

@@ -9,12 +9,14 @@ import com.example.shopapi.auth.services.CurrentUserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
+@Transactional
 public class CategoryDiscountFacade {
 
     private final CategoryService categoryService;
@@ -22,6 +24,7 @@ public class CategoryDiscountFacade {
     private final CategoryDiscountMapper mapper;
     private final CurrentUserService currentUserService;
 
+    @Transactional(readOnly = true)
     public List<CategoryDiscountResponse> getDiscounts(
             Long categoryId
     ){

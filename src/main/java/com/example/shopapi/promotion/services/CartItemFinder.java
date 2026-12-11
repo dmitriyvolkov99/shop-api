@@ -1,7 +1,7 @@
 package com.example.shopapi.promotion.services;
 
-import com.example.shopapi.card.entities.Cart;
-import com.example.shopapi.card.entities.CartItem;
+import com.example.shopapi.cart.entities.Cart;
+import com.example.shopapi.cart.entities.CartItem;
 import com.example.shopapi.product.services.ProductBasePriceService;
 import com.example.shopapi.promotion.enums.PromotionTargetType;
 import lombok.RequiredArgsConstructor;

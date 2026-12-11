@@ -5,11 +5,13 @@ import com.example.shopapi.product.mappers.ProductMapper;
 import com.example.shopapi.auth.services.CurrentUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class RecentlyViewedFacade {
 
     private final RecentlyViewedService recentlyViewedService;
@@ -37,6 +39,7 @@ public class RecentlyViewedFacade {
                 .map(productMapper::toListResponse);
     }*/
 
+    @Transactional(readOnly = true)
     public List<ProductListResponse> getViewed() {
         return recentlyViewedService
                 .getRedisViewed(

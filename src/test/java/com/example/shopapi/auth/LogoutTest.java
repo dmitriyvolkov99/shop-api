@@ -86,7 +86,7 @@ class LogoutTest extends IntegrationTest {
                         refreshToken
                 );
 
-        String accessToken = jwtService.generateAccessToken(user);
+        String accessToken = jwtService.generateAccessToken(user, session.getJti());
         String accessJti = jwtService.extractJti(accessToken);
 
         String authorizationHeader = "Bearer " + accessToken;
@@ -151,7 +151,8 @@ class LogoutTest extends IntegrationTest {
 
         String accessToken =
                 jwtService.generateAccessToken(
-                        sessionOwner
+                        sessionOwner,
+                        session.getJti()
                 );
 
         String authorizationHeader = "Bearer " + accessToken;
@@ -295,6 +296,9 @@ class LogoutTest extends IntegrationTest {
 
         String jti = sessionToLogout.getJti();
 
+        when(currentUserService.getCurrentUserEntity())
+                .thenReturn(user);
+
         userSessionService.logoutSession(
                 jti,
                 meta
@@ -326,6 +330,15 @@ class LogoutTest extends IntegrationTest {
                 .isFalse();
 
 
+        // Assert access tokens of the revoked session are blocked
+
+        verify(tokenBlacklistService)
+                .revokeSession(jti);
+
+        verify(tokenBlacklistService, never())
+                .revokeSession(sessionToKeep.getJti());
+
+
         // Assert audit
 
         assertLogoutAudit(
@@ -338,6 +351,42 @@ class LogoutTest extends IntegrationTest {
                 jti,
                 "Single session logout"
         );
+
+
+    }
+
+    @Test
+    void should_reject_logout_of_session_that_belongs_to_another_user() {
+        User owner = saveValidUser();
+        SessionMeta meta = TestDataFactory.validSessionMeta();
+
+        RefreshToken session =
+                createRefreshSession(
+                        owner,
+                        meta,
+                        UUID.randomUUID().toString(),
+                        UUID.randomUUID().toString()
+                );
+
+        User other = new User();
+        other.setUsername("anotherUser");
+        other.setEmail("another@test.com");
+        other.setPassword(passwordEncoder().encode("StrongPassword123!"));
+        other.setRole(UserRole.USER);
+        other.setEmailVerified(true);
+        other = userRepository.save(other);
+
+        when(currentUserService.getCurrentUserEntity())
+                .thenReturn(other);
+
+        assertThatThrownBy(() ->
+                userSessionService.logoutSession(session.getJti(), meta)
+        ).isInstanceOf(AccessDeniedException.class);
+
+        RefreshToken unchanged =
+                refreshTokenRepository.findById(session.getId()).orElseThrow();
+
+        assertThat(unchanged.isRevoked()).isFalse();
     }
 
     @Test
@@ -392,6 +441,11 @@ class LogoutTest extends IntegrationTest {
         assertThat(other.isRevoked())
                 .isTrue();
 
+        verify(tokenBlacklistService)
+                .revokeSession(otherSession.getJti());
+
+        verify(tokenBlacklistService, never())
+                .revokeSession(currentSession.getJti());
 
         // Assert audit
 

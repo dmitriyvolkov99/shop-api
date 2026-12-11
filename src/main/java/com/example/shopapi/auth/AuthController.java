@@ -95,7 +95,7 @@ public class AuthController {
     })
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public AuthResponse register(
+    public void register(
             @Valid @RequestBody RegisterRequest request,
             HttpServletRequest httpRequest
     ) {
@@ -109,7 +109,7 @@ public class AuthController {
                 risk
         );
 
-        return authService.register(request, meta, risk);
+        authService.register(request, meta, risk);
     }
 
 
@@ -307,7 +307,7 @@ public class AuthController {
                 jwtService.extractAccessToken(authHeader);
 
         String currentJti =
-                jwtService.extractJti(accessToken);
+                jwtService.extractSessionId(accessToken);
 
         SessionMeta meta =
                 sessionMetaProvider.build(httpRequest);
@@ -477,7 +477,7 @@ public class AuthController {
             @RequestHeader("Authorization") String authHeader
     ) {
         String accessToken = jwtService.extractAccessToken(authHeader);
-        String currentJti = jwtService.extractJti(accessToken);
+        String currentJti = jwtService.extractSessionId(accessToken);
 
         User user = currentUserService.getCurrentUserEntity();
 
@@ -508,7 +508,7 @@ public class AuthController {
             @RequestHeader("Authorization") String authHeader
     ) {
         String accessToken = jwtService.extractAccessToken(authHeader);
-        String currentJti = jwtService.extractJti(accessToken);
+        String currentJti = jwtService.extractSessionId(accessToken);
 
         User user = currentUserService.getCurrentUserEntity();
 

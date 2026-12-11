@@ -15,12 +15,13 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
+@Transactional
 public class PromotionFacade {
 
     private final PromotionService promotionService;
     private final PromotionMapper promotionMapper;
 
+    @Transactional(readOnly = true)
     public List<PromotionResponse> getPromotions() {
         return promotionService.getPromotions()
                 .stream()
@@ -28,6 +29,7 @@ public class PromotionFacade {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public PromotionResponse getPromotion(
             Long id
     ) {
@@ -36,7 +38,6 @@ public class PromotionFacade {
         );
     }
 
-    @Transactional
     public PromotionResponse create(
             CreatePromotionRequest request
     ) {
@@ -47,7 +48,6 @@ public class PromotionFacade {
         );
     }
 
-    @Transactional
     public PromotionResponse update(
             Long id,
             UpdatePromotionRequest request
@@ -64,7 +64,6 @@ public class PromotionFacade {
         );
     }
 
-    @Transactional
     public void delete(
             Long id
     ) {

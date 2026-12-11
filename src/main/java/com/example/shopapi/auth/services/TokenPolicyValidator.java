@@ -3,7 +3,7 @@ package com.example.shopapi.auth.services;
 import com.example.shopapi.auth.dto.RefreshTokenClaims;
 import com.example.shopapi.auth.dto.SessionMeta;
 import com.example.shopapi.auth.entities.RefreshToken;
-import com.example.shopapi.common.exception.runtimeExceptions.BadRequestException;
+import com.example.shopapi.common.exception.runtime.UnauthorizedException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -54,9 +54,8 @@ public class TokenPolicyValidator {
             compromise(stored, "Device fingerprint mismatch (possible token theft)");
         }
 
-        if (stored.getExpiryDate().isAfter(Instant.now())) {
-            refreshTokenService.revokeFamily(stored.getFamilyId());
-            throw new BadRequestException("Refresh token expired");
+        if (stored.getExpiryDate().isBefore(Instant.now())) {
+            throw new UnauthorizedException("Refresh token expired");
         }
     }
 
@@ -65,7 +64,6 @@ public class TokenPolicyValidator {
             String message
     ) {
         refreshTokenService.revokeFamily(token.getFamilyId());
-
-        throw new BadRequestException(message);
+        throw new UnauthorizedException(message);
     }
 }

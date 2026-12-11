@@ -5,6 +5,8 @@ target/
 !**/src/test/**/target/
 
 .env
+project.txt
+tree.txt
 !.env.example
 
 ### STS ###

@@ -23,6 +23,7 @@ public class EmailVerificationFacade {
     private final AdaptiveRateLimitService adaptiveRateLimitService;
     private final SecurityAuditService auditService;
     private final MailService mailService;
+    private final AuthLinkBuilder authLinkBuilder;
 
     @Transactional
     public void verifyEmail(
@@ -81,7 +82,7 @@ public class EmailVerificationFacade {
                 Please verify your email:
         
                 http://localhost:8080/auth/verify-email?token=%s
-                """.formatted(token)
+                """.formatted(authLinkBuilder.verifyEmail(token))
         );
     }
 

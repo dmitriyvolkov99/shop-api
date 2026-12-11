@@ -1,21 +1,26 @@
 package com.example.shopapi.promotion.calculation;
 
-import com.example.shopapi.card.entities.Cart;
-import com.example.shopapi.card.entities.CartItem;
-import com.example.shopapi.product.services.ProductBasePriceService;
+import com.example.shopapi.cart.entities.Cart;
+import com.example.shopapi.cart.entities.CartItem;
+import com.example.shopapi.product.services.ProductPricingService;
+import com.example.shopapi.promotion.engine.AppliedPromotion;
+import com.example.shopapi.promotion.entities.Promotion;
+import com.example.shopapi.promotion.services.CartItemFinder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class PromotionDiscountAllocator {
 
-    private final ProductBasePriceService basePriceService;
+    private final ProductPricingService pricingService;
+    private final CartItemFinder cartItemFinder;
 
     public Map<Long, BigDecimal> allocate(
             Cart cart,
@@ -23,75 +28,47 @@ public class PromotionDiscountAllocator {
     ) {
         Map<Long, BigDecimal> result = new HashMap<>();
 
-        BigDecimal cartDiscount =
-                priceResult.appliedPromotions()
-                        .stream()
+        for (AppliedPromotion applied : priceResult.appliedPromotions()) {
+            BigDecimal discount = applied.result().discountAmount();
 
-                        .map(promotion ->
-                                promotion.result()
-                                        .discountAmount()
-                        )
+            if (discount.compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
 
-                        .reduce(
-                                BigDecimal.ZERO,
-                                BigDecimal::add
-                        );
+            Promotion promotion = applied.promotion();
 
-        if(cartDiscount.compareTo(BigDecimal.ZERO) <= 0) {
-            return result;
-        }
-
-        BigDecimal subtotal =
-                cart.getItems()
-                        .stream()
-
-                        .map(item ->
-                                basePriceService.getBasePrice(
-                                                item.getVariant()
-                                        )
-                                        .multiply(
-                                                BigDecimal.valueOf(
-                                                        item.getQuantity()
-                                                )
-                                        )
-                        )
-
-                        .reduce(
-                                BigDecimal.ZERO,
-                                BigDecimal::add
-                        );
-
-
-        for(CartItem item : cart.getItems()) {
-            BigDecimal itemTotal =
-                    basePriceService.getBasePrice(
-                                    item.getVariant()
-                            )
-                            .multiply(
-                                    BigDecimal.valueOf(
-                                            item.getQuantity()
-                                    )
-                            );
-
-            BigDecimal share =
-                    itemTotal
-                            .divide(
-                                    subtotal,
-                                    4,
-                                    RoundingMode.HALF_UP
-                            );
-
-            BigDecimal itemDiscount =
-                    cartDiscount.multiply(
-                            share
-                    );
-
-            result.put(
-                    item.getVariant().getId(),
-                    itemDiscount
+            List<CartItem> items = cartItemFinder.findItems(
+                    cart,
+                    promotion.getTargetType(),
+                    promotion.getTargetId()
             );
+
+            BigDecimal subtotal = items.stream()
+                    .map(this::lineTotal)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            if (subtotal.compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+
+            for (CartItem item : items) {
+                BigDecimal share = lineTotal(item)
+                        .divide(subtotal, 4, RoundingMode.HALF_UP);
+
+                result.merge(
+                        item.getVariant().getId(),
+                        discount.multiply(share),
+                        BigDecimal::add
+                );
+            }
         }
 
         return result;
+    }
+
+    private BigDecimal lineTotal(CartItem item) {
+        return pricingService
+                .calculateEffectivePrice(item.getVariant())
+                .multiply(BigDecimal.valueOf(item.getQuantity()));
     }
 }

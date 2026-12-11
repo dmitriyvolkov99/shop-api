@@ -8,20 +8,21 @@ import com.example.shopapi.auth.enums.RiskLevel;
 import com.example.shopapi.auth.repositories.RefreshTokenRepository;
 import com.example.shopapi.auth.services.AuthService;
 import com.example.shopapi.auth.services.MailService;
+import com.example.shopapi.common.exception.runtime.UnauthorizedException;
 import com.example.shopapi.testconfig.IntegrationTest;
 import com.example.shopapi.testdata.TestDataFactory;
 import com.example.shopapi.user.entities.User;
 import com.example.shopapi.user.enums.UserRole;
 import com.example.shopapi.user.repositories.UserRepository;
 import com.example.shopapi.auth.services.SecurityAuditService;
-import com.example.shopapi.common.exception.conflictExceptions.ConflictException;
+import com.example.shopapi.common.exception.conflict.ConflictException;
 import com.example.shopapi.auth.dto.SecurityAuditEvent;
 import com.example.shopapi.auth.enums.SecurityEventType;
 import com.example.shopapi.auth.services.RiskEngine;
 import com.example.shopapi.auth.enums.SecurityDecision;
 import com.example.shopapi.auth.dto.RiskResult;
 import com.example.shopapi.auth.dto.LoginRequest;
-import com.example.shopapi.common.exception.runtimeExceptions.BadRequestException;
+import com.example.shopapi.common.exception.runtime.BadRequestException;
 import com.example.shopapi.auth.services.RefreshTokenService;
 import com.example.shopapi.auth.services.UserAgentParser;
 import com.example.shopapi.auth.services.JwtService;
@@ -33,6 +34,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mail.MailSendException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -41,10 +43,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.*;
+
 import org.mockito.ArgumentCaptor;
 
 
@@ -85,126 +85,23 @@ class AuthServiceTest extends IntegrationTest {
         RegisterRequest request = TestDataFactory.validRegisterRequest();
         SessionMeta meta = TestDataFactory.validSessionMeta();
 
-        AuthResponse response =
-                authService.register(
-                        request,
-                        meta,
-                        RiskLevel.LOW
-                );
+        authService.register(request, meta, RiskLevel.LOW);
 
-        // Assert response
+        User user = getUser(request.username());
 
-        assertThat(response)
-                .isNotNull();
-
-        assertThat(response.accessToken())
-                .isNotBlank();
-
-        assertThat(response.refreshToken())
-                .isNotBlank();
-
-        assertThat(response.deviceId())
-                .isNotBlank();
-
-
-        // Assert user
-
-        User user =
-                getUser(request.username());
-
-        assertThat(user.getUsername())
-                .isEqualTo(request.username());
-
-        assertThat(user.getEmail())
-                .isEqualTo(request.email());
-
-        assertThat(user.getRole())
-                .isEqualTo(UserRole.USER);
-
+        assertThat(user.getEmail()).isEqualTo(request.email());
+        assertThat(user.getRole()).isEqualTo(UserRole.USER);
+        assertThat(user.isEmailVerified()).isFalse();
         assertThat(
-                passwordEncoder.matches(
-                        request.password(),
-                        user.getPassword()
-                )
+                passwordEncoder.matches(request.password(), user.getPassword())
         ).isTrue();
 
+        // регистрация не выдаёт токены и не создаёт сессию
+        assertThat(refreshTokenRepository.findAllByUserId(user.getId()))
+                .isEmpty();
 
-        // Assert refresh token
+        assertRegisterAudit(user, meta, RiskLevel.LOW);
 
-        RefreshToken token =
-                getSingleRefreshToken(user);
-
-        assertThat(token.getUser())
-                .isEqualTo(user);
-
-        assertThat(token.getFamilyId())
-                .isNotBlank();
-
-        assertThat(token.getJti())
-                .isNotBlank();
-
-        assertThat(token.getTokenHash())
-                .isNotBlank();
-
-        assertThat(token.getTokenHash())
-                .isNotEqualTo(response.refreshToken());
-
-        assertThat(token.isRevoked())
-                .isFalse();
-
-        assertThat(token.getExpiryDate())
-                .isAfter(Instant.now());
-
-        assertThat(token.getCreatedAt())
-                .isNotNull();
-
-        assertThat(token.getLastUsedAt())
-                .isNotNull();
-
-        assertThat(token.getIpAddress())
-                .isEqualTo(meta.ip());
-
-        assertThat(token.getCountry())
-                .isEqualTo(meta.country());
-
-        assertThat(token.getUserAgent())
-                .isEqualTo(meta.userAgent());
-
-        assertThat(token.isTrusted())
-                .isFalse();
-
-        assertThat(token.getNickname())
-                .isNull();
-
-        assertThat(token.getDeviceIdentity())
-                .isNotNull();
-
-        assertThat(token.getDeviceIdentity().getDeviceId())
-                .isEqualTo(response.deviceId());
-
-        assertThat(token.getDeviceIdentity().getFingerprint())
-                .isNotBlank();
-
-        assertThat(token.getDeviceIdentity().getDeviceInfo())
-                .isNotNull();
-
-        assertThat(token.getDeviceIdentity().getDeviceInfo().getBrowser())
-                .isNotBlank();
-
-        assertThat(token.getDeviceIdentity().getDeviceInfo().getOperatingSystem())
-                .isEqualTo("Windows");
-
-
-        assertSuccessfulAudit(
-                user,
-                response,
-                token,
-                meta,
-                RiskLevel.LOW,
-                SecurityEventType.REGISTER
-        );
-
-        // Assert mail
         verify(mailService)
                 .send(
                         eq(request.email()),
@@ -218,49 +115,24 @@ class AuthServiceTest extends IntegrationTest {
         RegisterRequest request = TestDataFactory.validRegisterRequest();
         SessionMeta meta = TestDataFactory.validSessionMeta();
 
-        AuthResponse response =
-                authService.register(
-                        request,
-                        meta,
-                        RiskLevel.LOW
-                );
+        authService.register(request, meta, RiskLevel.LOW);
 
         assertThatThrownBy(() ->
-                authService.register(
-                        request,
-                        meta,
-                        RiskLevel.LOW
-                )
+                authService.register(request, meta, RiskLevel.LOW)
         )
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("Username already exists");
 
-        assertThat(
-                userRepository.findAll()
-        )
-                .hasSize(1);
-
-        User user = getUser(request.username());
-
-        RefreshToken token = getSingleRefreshToken(user);
-
-        assertThat(refreshTokenRepository.findAll())
-                .hasSize(1);
+        assertThat(userRepository.findAll()).hasSize(1);
+        assertThat(refreshTokenRepository.findAll()).isEmpty();
 
         verify(mailService, times(1))
-                .send(
-                        eq(request.email()),
-                        anyString(),
-                        anyString()
-                );
+                .send(eq(request.email()), anyString(), anyString());
 
-        assertSuccessfulAudit(
-                user,
-                response,
-                token,
+        assertRegisterAudit(
+                getUser(request.username()),
                 meta,
-                RiskLevel.LOW,
-                SecurityEventType.REGISTER
+                RiskLevel.LOW
         );
     }
 
@@ -273,51 +145,23 @@ class AuthServiceTest extends IntegrationTest {
 
         SessionMeta meta = TestDataFactory.validSessionMeta();
 
-        AuthResponse response =
-                authService.register(
-                        request1,
-                        meta,
-                        RiskLevel.LOW
-                );
-
-        User user = getUser(request1.username());
-        RefreshToken token = getSingleRefreshToken(user);
+        authService.register(request1, meta, RiskLevel.LOW);
 
         assertThatThrownBy(() ->
-                authService.register(
-                        request2,
-                        meta,
-                        RiskLevel.LOW
-                )
+                authService.register(request2, meta, RiskLevel.LOW)
         )
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("Email already exists");
 
-        assertThat(
-                userRepository.findByUsername("anotherUser")
-        )
-                .isEmpty();
-
-        assertThat(
-                refreshTokenRepository.findAll()
-        )
-                .hasSize(1);
+        assertThat(userRepository.findByUsername("anotherUser")).isEmpty();
 
         verify(mailService, times(1))
-                .send(
-                        eq(request1.email()),
-                        anyString(),
-                        anyString()
-                );
+                .send(eq(request1.email()), anyString(), anyString());
 
-
-        assertSuccessfulAudit(
-                user,
-                response,
-                token,
+        assertRegisterAudit(
+                getUser(request1.username()),
                 meta,
-                RiskLevel.LOW,
-                SecurityEventType.REGISTER
+                RiskLevel.LOW
         );
     }
 
@@ -326,26 +170,29 @@ class AuthServiceTest extends IntegrationTest {
         RegisterRequest request = TestDataFactory.validRegisterRequest();
         SessionMeta meta = TestDataFactory.validSessionMeta();
 
-        AuthResponse response = authService.register(
-                request,
+        authService.register(request, meta, RiskLevel.HIGH);
+
+        assertRegisterAudit(
+                getUser(request.username()),
                 meta,
                 RiskLevel.HIGH
         );
-
-        User user = getUser(request.username());
-        RefreshToken token = getSingleRefreshToken(user);
-
-        assertSuccessfulAudit(
-                user,
-                response,
-                token,
-                meta,
-                RiskLevel.HIGH,
-                SecurityEventType.REGISTER
-        );
     }
 
+    @Test
+    void should_register_user_even_if_verification_email_fails() {
+        RegisterRequest request = TestDataFactory.validRegisterRequest();
+        SessionMeta meta = TestDataFactory.validSessionMeta();
 
+        doThrow(new MailSendException("SMTP is down"))
+                .when(mailService)
+                .send(anyString(), anyString(), anyString());
+
+        authService.register(request, meta, RiskLevel.LOW);
+
+        assertThat(userRepository.findByUsername(request.username()))
+                .isPresent();
+    }
 
     private User getUser(String username) {
         return userRepository
@@ -402,6 +249,28 @@ class AuthServiceTest extends IntegrationTest {
 
         assertThat(event.failureReason())
                 .isEmpty();
+    }
+
+    private void assertRegisterAudit(
+            User user,
+            SessionMeta meta,
+            RiskLevel riskLevel
+    ) {
+        ArgumentCaptor<SecurityAuditEvent> captor =
+                ArgumentCaptor.forClass(SecurityAuditEvent.class);
+
+        verify(auditService).log(captor.capture());
+
+        SecurityAuditEvent event = captor.getValue();
+
+        assertThat(event.eventType()).isEqualTo(SecurityEventType.REGISTER);
+        assertThat(event.user()).isEqualTo(user);
+        assertThat(event.success()).isTrue();
+        assertThat(event.riskLevel()).isEqualTo(riskLevel);
+        assertThat(event.deviceId()).isNull();
+        assertThat(event.jti()).isNull();
+        assertThat(event.meta()).isEqualTo(meta);
+        assertThat(event.failureReason()).isEmpty();
     }
 
     private void assertFailedAudit(
@@ -535,7 +404,7 @@ class AuthServiceTest extends IntegrationTest {
                         meta
                 )
         )
-                .isInstanceOf(BadRequestException.class)
+                .isInstanceOf(UnauthorizedException.class)
                 .hasMessageContaining(
                         "Invalid username or password"
                 );
@@ -622,7 +491,7 @@ class AuthServiceTest extends IntegrationTest {
     }
 
     @Test
-    void should_require_step_up_authentication_when_risk_is_high() {
+    void should_allow_login_when_step_up_is_requested() {
         User user = saveValidUser();
         LoginRequest request = TestDataFactory.validLoginRequest();
         SessionMeta meta = TestDataFactory.validSessionMeta();
@@ -636,30 +505,25 @@ class AuthServiceTest extends IntegrationTest {
         )
                 .thenReturn(
                         new RiskResult(
-                                80,
-                                RiskLevel.HIGH,
+                                50,
+                                RiskLevel.MEDIUM,
                                 SecurityDecision.STEP_UP_AUTH
                         )
                 );
 
-        assertThatThrownBy(() ->
-                authService.login(
-                        request,
-                        meta
-                )
-        )
-                .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining(
-                        "Step-up authentication required"
-                );
+        AuthResponse response = authService.login(request, meta);
 
+        assertThat(response.accessToken()).isNotBlank();
 
-        assertFailedAudit(
+        RefreshToken token = getSingleRefreshToken(getUser(request.username()));
+
+        assertSuccessfulAudit(
                 user,
+                response,
+                token,
                 meta,
-                RiskLevel.HIGH,
-                SecurityEventType.LOGIN_FAILED,
-                "STEP_UP_REQUIRED"
+                RiskLevel.MEDIUM,
+                SecurityEventType.LOGIN
         );
     }
 

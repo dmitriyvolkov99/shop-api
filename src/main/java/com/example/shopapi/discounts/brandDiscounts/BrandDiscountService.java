@@ -6,7 +6,7 @@ import com.example.shopapi.brand.Brand;
 import com.example.shopapi.discounts.services.DiscountManagementService;
 import com.example.shopapi.discounts.services.DiscountValidationService;
 import com.example.shopapi.user.entities.User;
-import com.example.shopapi.common.exception.runtimeExceptions.BadRequestException;
+import com.example.shopapi.common.exception.runtime.BadRequestException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

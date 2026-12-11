@@ -8,7 +8,7 @@ import com.example.shopapi.auth.dto.SessionMeta;
 import com.example.shopapi.auth.enums.RateLimitType;
 import com.example.shopapi.auth.enums.RiskLevel;
 import com.example.shopapi.auth.enums.SecurityEventType;
-import com.example.shopapi.common.exception.runtimeExceptions.BadRequestException;
+import com.example.shopapi.common.exception.runtime.BadRequestException;
 import com.example.shopapi.user.entities.User;
 import com.example.shopapi.user.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +33,7 @@ public class PasswordManagementService {
     private final SecurityAuditService auditService;
     private final MailService mailService;
     private final CurrentUserService currentUserService;
+    private final AuthLinkBuilder authLinkBuilder;
 
     private void updatePassword(User user, String rawPassword) {
         user.setPassword(passwordEncoder.encode(rawPassword));
@@ -49,14 +50,11 @@ public class PasswordManagementService {
         User user = currentUserService.getCurrentUserEntity();
 
         if (!passwordEncoder.matches(request.oldPassword(), user.getPassword())) {
-            log.warn("Passwords are different: current password={}, entered password={}", user.getPassword(), request.oldPassword());
-
+            log.warn("Change password failed: wrong current password, userId={}", user.getId());
             throw new BadRequestException("Current password is incorrect");
         }
-
         if (passwordEncoder.matches(request.newPassword(), user.getPassword())) {
-            log.warn("Passwords are same: current password={}, entered password={}", user.getPassword(), request.newPassword());
-
+            log.warn("Change password failed: new password equals current, userId={}", user.getId());
             throw new BadRequestException("New password must be different from the current password");
         }
 
@@ -112,7 +110,7 @@ public class PasswordManagementService {
                 http://localhost:8080/auth/reset-password?token=%s
         
                 Link expires in 15 minutes.
-                """.formatted(token)
+                """.formatted(authLinkBuilder.resetPassword(token))
         );
 
         log.info("Password reset requested");

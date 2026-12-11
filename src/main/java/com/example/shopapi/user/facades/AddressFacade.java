@@ -10,18 +10,21 @@ import com.example.shopapi.user.services.AddressService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class AddressFacade {
 
     private final CurrentUserService currentUserService;
     private final AddressService addressService;
     private final AddressMapper mapper;
 
+    @Transactional(readOnly = true)
     public List<AddressResponse> getAll(){
         User user = currentUser();
 

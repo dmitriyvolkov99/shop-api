@@ -1,10 +1,11 @@
 package com.example.shopapi.order.services;
 
+import com.example.shopapi.coupon.services.CouponUsageService;
 import com.example.shopapi.order.entities.CustomerOrder;
 import com.example.shopapi.order.enums.OrderCancellationReason;
 import com.example.shopapi.shipment.Shipment;
 import com.example.shopapi.shipment.ShipmentStatus;
-import com.example.shopapi.common.exception.businessExceptions.OrderStatusException;
+import com.example.shopapi.common.exception.business.OrderStatusException;
 import com.example.shopapi.inventory.InventoryReservationService;
 import com.example.shopapi.inventory.InventoryService;
 import com.example.shopapi.payment.PaymentService;
@@ -22,6 +23,7 @@ public class OrderCancellationService {
     private final ShipmentService shipmentService;
     private final InventoryReservationService reservationService;
     private final InventoryService inventoryService;
+    private final CouponUsageService couponUsageService;
 
     public void cancel(CustomerOrder order, OrderCancellationReason cancellationReason) {
         switch (order.getStatus()) {
@@ -31,7 +33,7 @@ public class OrderCancellationService {
                     "Order cannot be cancelled in status " + order.getStatus()
             );
         }
-
+        couponUsageService.releaseIfPresent(order);
         order.cancel(cancellationReason);
     }
 

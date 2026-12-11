@@ -11,9 +11,7 @@ public class DeviceFingerprintService {
 
         String raw =
                 normalize(device.getBrowser()) + "|" +
-                        normalize(device.getBrowserVersion()) + "|" +
                         normalize(device.getOperatingSystem()) + "|" +
-                        normalize(device.getOperatingSystemVersion()) + "|" +
                         normalize(device.getDeviceType()) + "|" +
                         normalize(device.getDeviceName());
 

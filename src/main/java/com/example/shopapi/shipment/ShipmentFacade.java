@@ -9,10 +9,12 @@ import com.example.shopapi.auth.services.CurrentUserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class ShipmentFacade {
     private final ShipmentService shipmentService;
     private final ShipmentMapper shipmentMapper;
@@ -20,6 +22,7 @@ public class ShipmentFacade {
     private final CurrentUserService currentUserService;
     private final OrderWorkflowService orderWorkflowService;
 
+    @Transactional(readOnly = true)
     public ShipmentResponse get(Long id){
         if(authorizationService.isAdmin()){
             return shipmentMapper.toResponse(

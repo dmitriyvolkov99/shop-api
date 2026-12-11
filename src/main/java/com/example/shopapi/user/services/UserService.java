@@ -1,6 +1,6 @@
 package com.example.shopapi.user.services;
 
-import com.example.shopapi.common.exception.notFoundExceptions.UserNotFoundException;
+import com.example.shopapi.common.exception.notFound.UserNotFoundException;
 import com.example.shopapi.user.UserFilter;
 import com.example.shopapi.user.dto.UserCreateRequest;
 import com.example.shopapi.user.dto.UserUpdateRequest;
@@ -53,15 +53,15 @@ public class UserService {
             User user,
             UserUpdateRequest request
     ) {
-        userValidator.validateUpdate(
-                user,
-                request
-        );
+        userValidator.validateUpdate(user, request);
 
-        userMapper.updateEntity(
-                request,
-                user
-        );
+        boolean emailChanged = !user.getEmail().equalsIgnoreCase(request.email());
+
+        userMapper.updateEntity(request, user);
+
+        if (emailChanged) {
+            user.setEmailVerified(false);
+        }
 
         return user;
     }

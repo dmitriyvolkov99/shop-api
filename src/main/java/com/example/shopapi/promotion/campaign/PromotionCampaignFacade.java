@@ -15,6 +15,7 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class PromotionCampaignFacade {
 
     private final PromotionCampaignService campaignService;

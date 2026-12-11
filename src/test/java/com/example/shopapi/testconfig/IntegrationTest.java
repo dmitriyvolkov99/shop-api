@@ -39,5 +39,6 @@ public abstract class IntegrationTest {
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.data.redis.host", redis::getHost);
         registry.add("spring.data.redis.port", () -> redis.getMappedPort(6379));
+        registry.add("jwt.secret", () -> "test-secret-key-for-integration-tests-only-0123456789");
     }
 }

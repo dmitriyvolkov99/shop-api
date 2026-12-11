@@ -1,13 +1,13 @@
 package com.example.shopapi.checkout.services;
 
-import com.example.shopapi.card.CartService;
-import com.example.shopapi.card.entities.Cart;
-import com.example.shopapi.card.entities.CartItem;
+import com.example.shopapi.cart.CartService;
+import com.example.shopapi.cart.entities.Cart;
+import com.example.shopapi.cart.entities.CartItem;
 import com.example.shopapi.productVariant.entities.ProductVariant;
 import com.example.shopapi.product.enums.ProductStatus;
 import com.example.shopapi.productVariant.enums.ProductVariantStatus;
-import com.example.shopapi.common.exception.businessExceptions.BusinessException;
-import com.example.shopapi.common.exception.businessExceptions.EmptyCartException;
+import com.example.shopapi.common.exception.business.BusinessException;
+import com.example.shopapi.common.exception.business.EmptyCartException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

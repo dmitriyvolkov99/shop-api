@@ -13,6 +13,8 @@ public class ProductBasePriceService {
     public BigDecimal getBasePrice(
             ProductVariant variant
     ) {
-        return variant.getPrice();
+        return variant.getPrice() != null
+                ? variant.getPrice()
+                : variant.getProduct().getPrice();
     }
 }

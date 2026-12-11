@@ -1,7 +1,7 @@
 package com.example.shopapi.auth.services;
 
 import com.example.shopapi.auth.dto.RefreshTokenClaims;
-import com.example.shopapi.common.exception.runtimeExceptions.BadRequestException;
+import com.example.shopapi.common.exception.runtime.BadRequestException;
 import com.example.shopapi.user.entities.User;
 import com.example.shopapi.common.config.JwtProperties;
 import io.jsonwebtoken.Claims;
@@ -29,12 +29,14 @@ public class JwtService {
         );
     }
 
-    public String generateAccessToken(User user) {
+    public String generateAccessToken(User user, String sessionId) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("role", user.getRole().name());
         claims.put("userId", user.getId());
         claims.put("jti", UUID.randomUUID().toString());
         claims.put("tokenVersion", user.getTokenVersion());
+        claims.put("tokenType", "access");
+        claims.put("sid", sessionId);
 
         return Jwts.builder()
                 .claims(claims)
@@ -53,10 +55,19 @@ public class JwtService {
                 .claim("deviceId", deviceId)
                 .claim("jti", jti)
                 .claim("familyId", familyId)
+                .claim("tokenType", "refresh")
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() +  jwtProperties.getRefreshExpiration().toMillis()))
                 .signWith(getSignKey())
                 .compact();
+    }
+
+    public String extractTokenType(String token) {
+        return parseClaims(token).get("tokenType", String.class);
+    }
+
+    public String extractSessionId(String token) {
+        return parseClaims(token).get("sid", String.class);
     }
 
     public String extractUsername(String token) {

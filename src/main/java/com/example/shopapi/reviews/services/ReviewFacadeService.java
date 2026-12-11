@@ -1,6 +1,6 @@
 package com.example.shopapi.reviews.services;
 
-import com.example.shopapi.common.exception.runtimeExceptions.PurchaseRequiredException;
+import com.example.shopapi.common.exception.runtime.PurchaseRequiredException;
 import com.example.shopapi.order.services.CustomerOrderQueryService;
 import com.example.shopapi.product.services.ProductRatingService;
 import com.example.shopapi.reviews.ReviewStatus;
@@ -13,7 +13,7 @@ import com.example.shopapi.reviews.entities.Review;
 import com.example.shopapi.reviews.entities.ReviewImage;
 import com.example.shopapi.reviews.mappers.ReviewMapper;
 import com.example.shopapi.user.entities.User;
-import com.example.shopapi.common.exception.conflictExceptions.ReviewAlreadyExistsException;
+import com.example.shopapi.common.exception.conflict.ReviewAlreadyExistsException;
 import com.example.shopapi.auth.services.AuthorizationService;
 import com.example.shopapi.auth.services.CurrentUserService;
 import lombok.RequiredArgsConstructor;
@@ -136,7 +136,6 @@ public class ReviewFacadeService {
                 .map(reviewMapper::toResponse);
     }
 
-    @Transactional
     public void uploadImages(
             Long reviewId,
             List<MultipartFile> files
@@ -153,7 +152,6 @@ public class ReviewFacadeService {
         log.info("Review images are uploaded");
     }
 
-    @Transactional
     public void deleteImage(
             Long imageId
     ) {

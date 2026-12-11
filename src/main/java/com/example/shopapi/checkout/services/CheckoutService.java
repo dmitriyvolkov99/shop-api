@@ -1,11 +1,12 @@
 package com.example.shopapi.checkout.services;
 
-import com.example.shopapi.card.entities.Cart;
-import com.example.shopapi.card.entities.CartItem;
-import com.example.shopapi.card.CartService;
+import com.example.shopapi.cart.entities.Cart;
+import com.example.shopapi.cart.entities.CartItem;
+import com.example.shopapi.cart.CartService;
 import com.example.shopapi.checkout.dto.CheckoutRequest;
 import com.example.shopapi.coupon.dto.CouponApplicationRequest;
 import com.example.shopapi.coupon.dto.CouponApplicationResult;
+import com.example.shopapi.coupon.services.CouponUsageService;
 import com.example.shopapi.order.mappers.OrderAddressMapper;
 import com.example.shopapi.payment.Payment;
 import com.example.shopapi.order.factory.CustomerOrderFactory;
@@ -43,6 +44,7 @@ public class CheckoutService {
     private final InventoryReservationService inventoryReservationService;
     private final CouponApplicationService couponApplicationService;
     private final OrderAddressMapper orderAddressMapper;
+    private final CouponUsageService couponUsageService;
 
     public CustomerOrder checkout(CheckoutRequest request) {
         User user = currentUser();
@@ -59,9 +61,8 @@ public class CheckoutService {
         createShipment(order);
 
         CustomerOrder saved = customerOrderService.save(order);
-
+        couponUsageService.recordIfPresent(saved);
         cartService.clear(cart);
-
         return saved;
     }
 
@@ -72,7 +73,7 @@ public class CheckoutService {
     private Cart currentCart(
             User user
     ) {
-        return cartService.getByUser(user);
+        return cartService.getByUserForUpdate(user);
     }
 
     private void applyCoupon(

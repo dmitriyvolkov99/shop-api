@@ -7,7 +7,7 @@ import com.example.shopapi.auth.dto.SessionMeta;
 import com.example.shopapi.auth.entities.RefreshToken;
 import com.example.shopapi.auth.enums.RateLimitType;
 import com.example.shopapi.auth.enums.SecurityDecision;
-import com.example.shopapi.common.exception.runtimeExceptions.BadRequestException;
+import com.example.shopapi.common.exception.runtime.BadRequestException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +28,10 @@ public class RefreshSecurityService {
             String refreshToken,
             SessionMeta meta
     ) {
+        if (!"refresh".equals(jwtService.extractTokenType(refreshToken))) {
+            throw new BadRequestException("Invalid refresh token");
+        }
+
         RefreshToken stored = refreshTokenService.findByToken(refreshToken);
         RefreshTokenClaims claims = jwtService.extractRefreshClaims(refreshToken);
 
@@ -43,9 +47,9 @@ public class RefreshSecurityService {
             throw new BadRequestException("Suspicious refresh detected");
         }
 
-        if (risk.decision() == SecurityDecision.STEP_UP_AUTH) {
-            throw new BadRequestException("Step-up authentication required");
-        }
+//        if (risk.decision() == SecurityDecision.STEP_UP_AUTH) {
+//            throw new BadRequestException("Step-up authentication required");
+//        }
 
         adaptiveRateLimitService.check(
                 meta.ip(),

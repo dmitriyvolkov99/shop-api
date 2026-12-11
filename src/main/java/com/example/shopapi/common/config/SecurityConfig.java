@@ -10,6 +10,7 @@ import com.example.shopapi.auth.filter.SessionMetadataFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -35,6 +36,28 @@ public class SecurityConfig {
     private final JwtAccessDeniedHandler accessDeniedHandler;
     private final UserActivityFilter userActivityFilter;
 
+    private static final String[] ADMIN_WRITE_PATHS = {
+            "/api/brands/**",
+            "/categories/**",
+            "/api/promotions/**",
+            "/api/promotion-campaigns/**"
+    };
+
+    private static final String[] PUBLIC_GET_PATHS = {
+            "/products",
+            "/products/{id}",
+            "/products/{id}/similar",
+            "/products/{id}/also-bought",
+            "/products/trending",
+            "/products/{productId}/reviews",
+            "/categories",
+            "/categories/tree",
+            "/categories/{id}",
+            "/api/brands",
+            "/api/brands/active",
+            "/api/brands/{id}"
+    };
+
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 
@@ -55,6 +78,15 @@ public class SecurityConfig {
                                 SecurityEndpoints.PUBLIC_PATHS.toArray(String[]::new)
                         )
                         .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/products/recommended").authenticated()
+                        .requestMatchers(HttpMethod.GET, PUBLIC_GET_PATHS).permitAll()
+
+                        .requestMatchers(HttpMethod.POST, ADMIN_WRITE_PATHS).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, ADMIN_WRITE_PATHS).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, ADMIN_WRITE_PATHS).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, ADMIN_WRITE_PATHS).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/users").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/users").hasRole("ADMIN")
                         .anyRequest()
                         .authenticated()
                 )

@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Set;
 
 import static com.example.shopapi.common.constants.RecentlyViewedConstants.RECENTLY_VIEWED_LIMIT;
-import static com.example.shopapi.common.constants.RedisCacheTImeConstants.RECENTLY_VIEWED_TTL;
+import static com.example.shopapi.common.constants.RedisCacheTimeConstants.RECENTLY_VIEWED_TTL;
 
 @Service
 @RequiredArgsConstructor

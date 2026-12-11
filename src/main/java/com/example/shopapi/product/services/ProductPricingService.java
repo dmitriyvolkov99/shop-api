@@ -12,13 +12,12 @@ import java.math.BigDecimal;
 public class ProductPricingService {
 
     private final DiscountStackingService discountStackingService;
+    private final ProductBasePriceService basePriceService;
 
     public BigDecimal getBasePrice(
             ProductVariant variant
     ) {
-        return variant.getPrice() != null
-                ? variant.getPrice()
-                : variant.getProduct().getPrice();
+        return basePriceService.getBasePrice(variant);
     }
 
     public BigDecimal calculateSubtotal(

@@ -1,6 +1,6 @@
 package com.example.shopapi.category;
 
-import com.example.shopapi.common.exception.notFoundExceptions.CategoryNotFoundException;
+import com.example.shopapi.common.exception.notFound.CategoryNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

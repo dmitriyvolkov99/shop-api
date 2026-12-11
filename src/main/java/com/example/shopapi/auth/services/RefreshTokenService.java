@@ -3,13 +3,15 @@ package com.example.shopapi.auth.services;
 import com.example.shopapi.auth.entities.DeviceIdentity;
 import com.example.shopapi.auth.entities.DeviceInfo;
 import com.example.shopapi.auth.entities.RefreshToken;
+import com.example.shopapi.common.exception.runtime.UnauthorizedException;
 import com.example.shopapi.user.entities.User;
-import com.example.shopapi.common.exception.runtimeExceptions.BadRequestException;
+import com.example.shopapi.common.exception.runtime.BadRequestException;
 import com.example.shopapi.auth.repositories.RefreshTokenRepository;
 import com.example.shopapi.common.config.JwtProperties;
 import com.example.shopapi.auth.security.TokenHashUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -123,7 +125,7 @@ public class RefreshTokenService {
         return repository.findAllByUserIdOrderByCreatedAtAsc(userId);
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void revokeFamily(String familyId) {
         repository.revokeAllByFamilyId(familyId);
     }
@@ -141,7 +143,7 @@ public class RefreshTokenService {
 
         return findByTokenHash(hash)
                 .orElseThrow(() ->
-                        new BadRequestException("Invalid refresh token"));
+                        new UnauthorizedException("Invalid refresh token"));
     }
 
     @Transactional
@@ -149,7 +151,7 @@ public class RefreshTokenService {
         int updated = repository.consume(token.getId());
 
         if (updated != 1) {
-            throw new BadRequestException(
+            throw new UnauthorizedException(
                     "Refresh token has already been used."
             );
         }

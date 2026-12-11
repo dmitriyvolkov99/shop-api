@@ -53,11 +53,23 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         try {
             String token = authHeader.substring(7);
-            String jti = jwtService.extractJti(token);
 
+            if (!"access".equals(jwtService.extractTokenType(token))) {
+                throw new BadCredentialsException("Not an access token");
+            }
+
+            String jti = jwtService.extractJti(token);
+            String sessionId = jwtService.extractSessionId(token);
+            if (sessionId == null) {
+                throw new BadCredentialsException("Token has no session");
+            }
             if (tokenBlacklistService.isRevoked(jti)) {
                 throw new BadCredentialsException("Session revoked");
             }
+            if (tokenBlacklistService.isSessionRevoked(sessionId)) {
+                throw new BadCredentialsException("Session revoked");
+            }
+
 
             String username = jwtService.extractUsername(token);
             Long userId = jwtService.extractUserId(token);
@@ -71,6 +83,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
             if (!Objects.equals(user.getTokenVersion(), tokenVersion)) {
                 throw new BadCredentialsException("Token version invalid (session revoked)");
+            }
+
+            if (user.isBlocked()) {
+                throw new BadCredentialsException("User is blocked");
             }
 
             if (username != null &&
@@ -89,7 +105,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
                 request.setAttribute(
                         JWT_JTI_ATTRIBUTE,
-                        jti
+                        sessionId
                 );
             }
 

@@ -8,10 +8,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class WishlistFacade {
 
     private final WishlistService wishlistService;
@@ -40,6 +42,7 @@ public class WishlistFacade {
         log.info("Product is removed out of wishlist");
     }
 
+    @Transactional(readOnly = true)
     public Page<ProductListResponse> getWishlist(
             Pageable pageable
     ) {
@@ -51,6 +54,7 @@ public class WishlistFacade {
                 .map(productMapper::toListResponse);
     }
 
+    @Transactional(readOnly = true)
     public boolean contains(
             Long productId
     ) {

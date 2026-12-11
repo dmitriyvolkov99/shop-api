@@ -12,12 +12,14 @@ import com.example.shopapi.auth.services.AuthorizationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class ProductVariantFacade {
 
     private final ProductService productService;
@@ -43,6 +45,7 @@ public class ProductVariantFacade {
         return productVariantResponseService.toResponse(variant);
     }
 
+    @Transactional(readOnly = true)
     public List<ProductVariantResponse> getVariants(
             Long productId
     ) {
@@ -98,6 +101,7 @@ public class ProductVariantFacade {
         log.info("Product variant is deleted");
     }
 
+    @Transactional(readOnly = true)
     public ProductVariantResponse getBySku(
             String sku
     ) {

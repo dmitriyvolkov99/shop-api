@@ -1,7 +1,7 @@
 package com.example.shopapi.order.factory;
 
-import com.example.shopapi.card.entities.Cart;
-import com.example.shopapi.card.entities.CartItem;
+import com.example.shopapi.cart.entities.Cart;
+import com.example.shopapi.cart.entities.CartItem;
 import com.example.shopapi.common.config.ShopProperties;
 import com.example.shopapi.order.enums.CustomerOrderStatus;
 import com.example.shopapi.order.entities.CustomerOrder;

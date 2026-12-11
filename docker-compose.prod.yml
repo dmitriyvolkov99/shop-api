@@ -1,7 +1,7 @@
 services:
 
   backend:
-    image: ghcr.io/${GHCR_OWNER}/shop-api:latest
+    image: ghcr.io/${GHCR_OWNER}/shop-api:${IMAGE_TAG:-latest}
 
   nginx:
     ports:

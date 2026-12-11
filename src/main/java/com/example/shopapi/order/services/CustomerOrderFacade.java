@@ -1,10 +1,10 @@
 package com.example.shopapi.order.services;
 
-import com.example.shopapi.card.CartMapper;
-import com.example.shopapi.card.CartService;
-import com.example.shopapi.card.dto.CartResponse;
-import com.example.shopapi.card.entities.Cart;
-import com.example.shopapi.card.entities.CartItem;
+import com.example.shopapi.cart.CartMapper;
+import com.example.shopapi.cart.CartService;
+import com.example.shopapi.cart.dto.CartResponse;
+import com.example.shopapi.cart.entities.Cart;
+import com.example.shopapi.cart.entities.CartItem;
 import com.example.shopapi.checkout.dto.CheckoutRequest;
 import com.example.shopapi.order.dto.CustomerOrderResponse;
 import com.example.shopapi.order.dto.ReorderResult;
@@ -99,6 +99,7 @@ public class CustomerOrderFacade {
         );
     }
 
+    @Transactional(readOnly = true)
     public boolean hasPurchasedVariant(
             Long variantId
     ) {
@@ -110,6 +111,7 @@ public class CustomerOrderFacade {
         );
     }
 
+    @Transactional(readOnly = true)
     public boolean hasPurchasedProduct(
             Long productId
     ) {
@@ -121,6 +123,7 @@ public class CustomerOrderFacade {
         );
     }
 
+    @Transactional
     public CustomerOrderResponse createOrder(CheckoutRequest request) {
         CustomerOrder order = checkoutService.checkout(request);
 
@@ -129,11 +132,13 @@ public class CustomerOrderFacade {
         return customerOrderMapper.toResponse(order);
     }
 
+    @Transactional
     public void cancelOrder(Long id) {
         CustomerOrder order = getAccessibleOrder(id);
         orderCancellationService.cancel(order, OrderCancellationReason.USER_REQUEST);
     }
 
+    @Transactional(readOnly = true)
     public CustomerOrderResponse getOrderById(
             Long id
     ) {
@@ -142,6 +147,7 @@ public class CustomerOrderFacade {
         );
     }
 
+    @Transactional(readOnly = true)
     public Page<CustomerOrderResponse> getMyOrders(
             CustomerOrderFilter filter,
             Pageable pageable
@@ -162,6 +168,7 @@ public class CustomerOrderFacade {
                 );
     }
 
+    @Transactional(readOnly = true)
     public CustomerOrderResponse getLatestOrder(){
 
         Long userId =
@@ -174,6 +181,7 @@ public class CustomerOrderFacade {
         );
     }
 
+    @Transactional(readOnly = true)
     public Page<CustomerOrderResponse> getOrders(
             CustomerOrderFilter filter,
             Pageable pageable
@@ -194,6 +202,7 @@ public class CustomerOrderFacade {
         return orders.map(orderMapper::toResponse);
     }
 
+    @Transactional(readOnly = true)
     public Page<CustomerOrderResponse> getCancelledOrders(
             Pageable pageable
     ) {

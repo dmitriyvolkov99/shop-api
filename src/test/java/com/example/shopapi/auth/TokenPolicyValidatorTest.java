@@ -7,7 +7,7 @@ import com.example.shopapi.auth.services.JwtService;
 import com.example.shopapi.auth.services.RefreshTokenService;
 import com.example.shopapi.auth.services.TokenPolicyValidator;
 import com.example.shopapi.auth.dto.SessionMeta;
-import com.example.shopapi.common.exception.runtimeExceptions.BadRequestException;
+import com.example.shopapi.common.exception.runtime.UnauthorizedException;
 import com.example.shopapi.user.entities.User;
 import com.example.shopapi.auth.entities.DeviceInfo;
 import com.example.shopapi.testconfig.IntegrationTest;
@@ -23,12 +23,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
+import org.junit.jupiter.api.AfterEach;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
+
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 class TokenPolicyValidatorTest extends IntegrationTest {
 
@@ -101,7 +105,7 @@ class TokenPolicyValidatorTest extends IntegrationTest {
                         meta
                 )
         )
-                .isInstanceOf(BadRequestException.class)
+                .isInstanceOf(UnauthorizedException.class)
                 .hasMessageContaining(
                         "Refresh token reuse detected"
                 );
@@ -117,6 +121,7 @@ class TokenPolicyValidatorTest extends IntegrationTest {
 
 
     @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void should_block_when_family_mismatch() {
         User user = saveValidUser();
         SessionMeta meta = TestDataFactory.validSessionMeta();
@@ -156,13 +161,11 @@ class TokenPolicyValidatorTest extends IntegrationTest {
                         meta
                 )
         )
-                .isInstanceOf(BadRequestException.class)
+                .isInstanceOf(UnauthorizedException.class)
                 .hasMessageContaining(
                         "Family mismatch detected"
                 );
 
-        entityManager.flush();
-        entityManager.clear();
 
         RefreshToken revokedToken =
                 refreshTokenRepository
@@ -171,6 +174,12 @@ class TokenPolicyValidatorTest extends IntegrationTest {
 
         assertThat(revokedToken.isRevoked())
                 .isTrue();
+    }
+
+    @AfterEach
+    void cleanUp() {
+        refreshTokenRepository.deleteAll();
+        userRepository.deleteAll();
     }
 
 

@@ -13,6 +13,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -93,12 +95,12 @@ public class UserSessionService {
 
     @Transactional
     public void logoutSession(String jti, SessionMeta meta) {
-        RefreshToken session = refreshTokenService.findByJti(jti);
-        User user = session.getUser();
+        User user = currentUserService.getCurrentUserEntity();
+        RefreshToken session = getOwnedSession(user.getId(), jti);
         String deviceId = session.getDeviceIdentity().getDeviceId();
 
         refreshTokenService.revoke(session);
-
+        tokenBlacklistService.revokeSession(jti);
         log.info("Logged out of session successfully");
 
         auditService.log(
@@ -127,7 +129,15 @@ public class UserSessionService {
                         currentJti
                 );
 
+        List<String> otherSessionIds = refreshTokenService
+                .getActiveSessions(userId)
+                .stream()
+                .map(RefreshToken::getJti)
+                .filter(id -> !id.equals(currentJti))
+                .toList();
+
         refreshTokenService.revokeAllExcept(userId, currentJti);
+        otherSessionIds.forEach(tokenBlacklistService::revokeSession);
 
         log.info("Logged out of all sessions except current successfully");
 

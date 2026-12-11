@@ -1,5 +1,6 @@
 package com.example.shopapi.product;
 
+import com.example.shopapi.common.exception.notFound.ProductNotFoundException;
 import com.example.shopapi.product.cache.ProductCacheKeyGenerator;
 import com.example.shopapi.product.cache.ProductCacheService;
 import com.example.shopapi.product.cache.ProductListCacheService;
@@ -9,6 +10,7 @@ import com.example.shopapi.product.dto.ProductListResponse;
 import com.example.shopapi.product.dto.ProductListResponsePage;
 import com.example.shopapi.product.dto.UpdateProductRequest;
 import com.example.shopapi.product.entities.Product;
+import com.example.shopapi.product.enums.ProductStatus;
 import com.example.shopapi.product.services.ProductService;
 import com.example.shopapi.user.entities.User;
 import com.example.shopapi.product.mappers.ProductMapper;
@@ -64,25 +66,29 @@ public class ProductFacade {
         return productMapper.toDetailResponse(product);
     }
 
+    @Transactional
     public ProductDetailResponse getProduct(
             Long id
     ) {
         ProductDetailResponse cached = productCacheService.get(id);
-
         if (cached != null) {
+            requireVisible(cached.status(), id);
             recordView(id);
-
             return cached;
         }
 
         Product product = productService.getProduct(id);
+        requireVisible(product.getStatus(), id);
         recordView(id);
-
         ProductDetailResponse response = productMapper.toDetailResponse(product);
-
         productCacheService.put(response);
-
         return response;
+    }
+
+    private void requireVisible(ProductStatus status, Long id) {
+        if (status == ProductStatus.INACTIVE && !authorizationService.isAdmin()) {
+            throw new ProductNotFoundException(id);
+        }
     }
 
     private void recordView(Long productId) {
@@ -96,10 +102,17 @@ public class ProductFacade {
         );
     }
 
+    @Transactional
     public Page<ProductListResponse> getProducts(
             ProductFilter filter,
             Pageable pageable
     ) {
+        if (!authorizationService.isAdmin()
+                && (filter.getStatus() == null
+                || filter.getStatus() == ProductStatus.INACTIVE)) {
+            filter.setStatus(ProductStatus.ACTIVE);
+        }
+
         if (authorizationService.isAuthenticated()) {
             searchHistoryService.save(
                     currentUserService.getCurrentUserEntity(),
@@ -186,6 +199,7 @@ public class ProductFacade {
         return productMapper.toDetailResponse(updated);
     }
 
+    @Transactional
     public void deactivate(Long id) {
         Product product = productService.getProduct(id);
 
@@ -197,6 +211,7 @@ public class ProductFacade {
         log.info("Product is deactivated");
     }
 
+    @Transactional
     public ProductDetailResponse updateStock(
             Long id,
             int quantity

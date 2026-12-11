@@ -1,7 +1,7 @@
 package com.example.shopapi.order.services;
 
-import com.example.shopapi.card.CartService;
-import com.example.shopapi.card.entities.Cart;
+import com.example.shopapi.cart.CartService;
+import com.example.shopapi.cart.entities.Cart;
 import com.example.shopapi.order.dto.ReorderResult;
 import com.example.shopapi.order.dto.SkippedReorderItem;
 import com.example.shopapi.order.entities.CustomerOrder;

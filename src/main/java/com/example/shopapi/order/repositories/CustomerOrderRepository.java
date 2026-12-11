@@ -8,6 +8,8 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -77,5 +79,11 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
     Optional<CustomerOrder>
     findFirstByUserIdOrderByCreatedAtDesc(
             Long userId
+    );
+
+    @Query("select o.id from CustomerOrder o where o.status = :status and o.paymentExpiresAt < :time")
+    List<Long> findExpiredPendingOrderIds(
+            @Param("status") CustomerOrderStatus status,
+            @Param("time") LocalDateTime time
     );
 }

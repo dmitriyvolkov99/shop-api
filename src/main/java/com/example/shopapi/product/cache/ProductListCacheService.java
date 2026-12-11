@@ -6,7 +6,7 @@ import com.example.shopapi.product.dto.ProductListResponsePage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import static com.example.shopapi.common.constants.RedisCacheTImeConstants.PRODUCTS_LIST_TTL;
+import static com.example.shopapi.common.constants.RedisCacheTimeConstants.PRODUCTS_LIST_TTL;
 
 @Service
 @RequiredArgsConstructor

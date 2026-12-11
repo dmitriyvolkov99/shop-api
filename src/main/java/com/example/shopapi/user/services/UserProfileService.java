@@ -1,6 +1,6 @@
 package com.example.shopapi.user.services;
 
-import com.example.shopapi.common.exception.notFoundExceptions.UserNotFoundException;
+import com.example.shopapi.common.exception.notFound.UserNotFoundException;
 import com.example.shopapi.user.dto.UpdateUserProfileRequest;
 import com.example.shopapi.user.dto.UserProfileResponse;
 import com.example.shopapi.user.entities.User;

@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class ReturnFacade {
     private final ReturnService returnService;
     private final CustomerOrderQueryService customerOrderQueryService;

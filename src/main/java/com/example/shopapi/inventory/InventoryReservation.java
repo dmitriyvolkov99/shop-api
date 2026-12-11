@@ -1,7 +1,7 @@
 package com.example.shopapi.inventory;
 
 import com.example.shopapi.common.BaseEntity;
-import com.example.shopapi.common.exception.businessExceptions.InventoryReservationException;
+import com.example.shopapi.common.exception.business.InventoryReservationException;
 import com.example.shopapi.order.entities.CustomerOrder;
 import com.example.shopapi.productVariant.entities.ProductVariant;
 import jakarta.persistence.Column;
@@ -15,7 +15,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import lombok.AllArgsConstructor;
@@ -57,7 +56,7 @@ public class InventoryReservation extends BaseEntity {
     )
     private ProductVariant variant;
 
-    @OneToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
             name = "order_id",
             nullable = false

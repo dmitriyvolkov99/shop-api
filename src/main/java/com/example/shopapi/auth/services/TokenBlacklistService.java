@@ -12,6 +12,8 @@ public class TokenBlacklistService {
     private final RedisBlacklistService redisBlacklistService;
     private final JwtProperties jwtProperties;
 
+    private static final String SESSION_PREFIX = "session:";
+
     public void revoke(
             String jti
     ) {
@@ -26,6 +28,20 @@ public class TokenBlacklistService {
     ) {
         return redisBlacklistService.isBlacklisted(
                 jti
+        );
+    }
+
+
+    public void revokeSession(String sessionId) {
+        redisBlacklistService.blacklist(
+                SESSION_PREFIX + sessionId,
+                jwtProperties.getAccessExpiration()
+        );
+    }
+
+    public boolean isSessionRevoked(String sessionId) {
+        return redisBlacklistService.isBlacklisted(
+                SESSION_PREFIX + sessionId
         );
     }
 }

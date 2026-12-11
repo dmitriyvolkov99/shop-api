@@ -1,6 +1,6 @@
 package com.example.shopapi.user.entities;
 
-import com.example.shopapi.card.entities.Cart;
+import com.example.shopapi.cart.entities.Cart;
 import com.example.shopapi.common.BaseEntity;
 import com.example.shopapi.order.entities.CustomerOrder;
 import com.example.shopapi.user.enums.UserRole;

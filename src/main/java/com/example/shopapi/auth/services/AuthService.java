@@ -8,16 +8,19 @@ import com.example.shopapi.auth.dto.RiskResult;
 import com.example.shopapi.auth.dto.SecurityAuditEvent;
 import com.example.shopapi.auth.dto.SessionMeta;
 import com.example.shopapi.auth.entities.RefreshToken;
+import com.example.shopapi.common.exception.runtime.UnauthorizedException;
 import com.example.shopapi.user.entities.User;
 import com.example.shopapi.auth.enums.RiskLevel;
 import com.example.shopapi.auth.enums.SecurityDecision;
 import com.example.shopapi.auth.enums.SecurityEventType;
 import com.example.shopapi.user.enums.UserRole;
-import com.example.shopapi.common.exception.runtimeExceptions.BadRequestException;
-import com.example.shopapi.common.exception.conflictExceptions.ConflictException;
+import com.example.shopapi.common.exception.runtime.BadRequestException;
+import com.example.shopapi.common.exception.conflict.ConflictException;
 import com.example.shopapi.user.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.mail.MailException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
@@ -44,6 +47,7 @@ public class AuthService {
     private final RiskEngine riskEngine;
     private final EmailVerificationService emailVerificationService;
     private final MailService mailService;
+    private final AuthLinkBuilder authLinkBuilder;
 
     private AuthResponse createSession(
             User user,
@@ -54,16 +58,14 @@ public class AuthService {
             SecurityEventType eventType,
             String auditMessage
     ) {
-        String accessToken = jwtService.generateAccessToken(user);
-
         String refreshToken =
                 jwtService.generateRefreshToken(
                         user,
                         deviceId,
                         familyId
                 );
-
         String jti = jwtService.extractJti(refreshToken);
+        String accessToken = jwtService.generateAccessToken(user, jti);
 
         sessionLimitService.enforce(user, meta);
 
@@ -133,57 +135,54 @@ public class AuthService {
     }
 
 
-    public AuthResponse register(RegisterRequest request, SessionMeta meta, RiskLevel riskLevel) {
+    public void register(RegisterRequest request, SessionMeta meta, RiskLevel riskLevel) {
         if (userRepository.existsByUsername(request.username())) {
-            log.warn(
-                    "Username already exists: username={}",
-                    request.username()
-            );
-
             throw new ConflictException("Username already exists");
         }
 
         if (userRepository.existsByEmail(request.email())) {
-            log.warn(
-                    "Email already exists: username={}",
-                    request.email()
-            );
-
             throw new ConflictException("Email already exists");
         }
 
-        User user = createUser(request);
+        User user;
+        try {
+            user = createUser(request);
+        } catch (DataIntegrityViolationException ex) {
+            // параллельная регистрация с теми же данными
+            throw new ConflictException("Username or email already exists");
+        }
 
         String verificationToken = emailVerificationService.createToken(user);
 
-        mailService.send(
-                user.getEmail(),
-                "Verify your email",
-                """
-                Welcome!
-        
-                Please verify your email:
-        
-                http://localhost:8080/auth/verify-email?token=%s
-                """.formatted(verificationToken)
-        );
+        try {
+            mailService.send(
+                    user.getEmail(),
+                    "Verify your email",
+                    """
+                    Welcome!
+                    Please verify your email:
+                    %s
+                    """.formatted(authLinkBuilder.verifyEmail(verificationToken))
+            );
+        } catch (MailException ex) {
+            // пользователь сможет запросить письмо повторно через /auth/resend-verification
+            log.error("Verification email was not sent: userId={}", user.getId(), ex);
+        }
 
-        AuthResponse response = createSession(
-                user,
-                meta,
-                riskLevel,
-                SecurityEventType.REGISTER,
-                "User registered"
+        auditService.log(
+                new SecurityAuditEvent(
+                        user,
+                        SecurityEventType.REGISTER,
+                        true,
+                        null,
+                        null,
+                        "User registered",
+                        meta,
+                        riskLevel,
+                        ""
+                )
         );
-
-        log.info(
-                "Successful register: userId={}, username={}, ip={}",
-                user.getId(),
-                user.getUsername(),
-                meta.ip()
-        );
-
-        return response;
+        log.info("Successful register: userId={}, ip={}", user.getId(), meta.ip());
     }
 
     public AuthResponse login(
@@ -223,7 +222,7 @@ public class AuthService {
 
 
 
-            throw new BadRequestException("Invalid username or password");
+            throw new UnauthorizedException("Invalid username or password");
         }
 
         User user = userRepository.findByUsername(request.username())
@@ -295,31 +294,39 @@ public class AuthService {
         }
 
         if (risk.decision() == SecurityDecision.STEP_UP_AUTH) {
+            // TODO: подтверждение по email/TOTP ещё не реализовано,
+            // поэтому вход разрешён, а риск пишется в аудит через createSession.
             log.warn(
-                    "Step-up authentication required: userId={}, username={}, riskLevel={}, ip={}",
+                    "Medium-risk login allowed: userId={}, ip={}",
                     user.getId(),
-                    user.getUsername(),
-                    risk.level(),
                     meta.ip()
             );
 
-            auditService.log(
-                    new SecurityAuditEvent(
-                            user,
-                            SecurityEventType.LOGIN_FAILED,
-                            false,
-                            null,
-                            null,
-                            "Step-up authentication required",
-                            meta,
-                            risk.level(),
-                            "STEP_UP_REQUIRED"
-                    )
-            );
-
-            throw new BadRequestException(
-                    "Step-up authentication required"
-            );
+//            log.warn(
+//                    "Step-up authentication required: userId={}, username={}, riskLevel={}, ip={}",
+//                    user.getId(),
+//                    user.getUsername(),
+//                    risk.level(),
+//                    meta.ip()
+//            );
+//
+//            auditService.log(
+//                    new SecurityAuditEvent(
+//                            user,
+//                            SecurityEventType.LOGIN_FAILED,
+//                            false,
+//                            null,
+//                            null,
+//                            "Step-up authentication required",
+//                            meta,
+//                            risk.level(),
+//                            "STEP_UP_REQUIRED"
+//                    )
+//            );
+//
+//            throw new BadRequestException(
+//                    "Step-up authentication required"
+//            );
         }
 
         LocalDateTime now = LocalDateTime.now();

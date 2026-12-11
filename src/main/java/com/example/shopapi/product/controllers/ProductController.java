@@ -44,7 +44,6 @@ public class ProductController {
     private final ProductFacade productFacade;
     private final ProductDiscoveryFacade productDiscoveryFacade;
 
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     @GetMapping
     public Page<ProductListResponse> getProducts(
             @RequestParam(required =false) String name,
@@ -124,7 +123,6 @@ public class ProductController {
     }
 
 
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     @GetMapping("/{id}")
     public ProductDetailResponse getById(@PathVariable Long id) {
         return productFacade.getProduct(id);

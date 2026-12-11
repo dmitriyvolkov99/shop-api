@@ -1,7 +1,7 @@
 package com.example.shopapi.promotion.actions;
 
-import com.example.shopapi.card.entities.CartItem;
-import com.example.shopapi.product.services.ProductBasePriceService;
+import com.example.shopapi.cart.entities.CartItem;
+import com.example.shopapi.product.services.ProductPricingService;
 import com.example.shopapi.promotion.buyXgetY.BuyXGetYActionConfig;
 import com.example.shopapi.promotion.buyXgetY.BuyXGetYActionConfigRepository;
 import com.example.shopapi.promotion.buyXgetY.BuyXGetYRewardResolver;
@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 @RequiredArgsConstructor
 public class BuyXGetYAction implements PromotionAction {
 
-    private final ProductBasePriceService basePriceService;
+    private final ProductPricingService pricingService;
     private final BuyXGetYRewardResolver rewardResolver;
     private final BuyXGetYActionConfigRepository repository;
     private final CartItemFinder cartItemFinder;
@@ -108,7 +108,7 @@ public class BuyXGetYAction implements PromotionAction {
                 .sorted(
                         Comparator.comparing(
                                 item ->
-                                        basePriceService.getBasePrice(
+                                        pricingService.calculateEffectivePrice(
                                                 item.getVariant()
                                         )
                         )
@@ -149,7 +149,7 @@ public class BuyXGetYAction implements PromotionAction {
             BuyXGetYActionConfig config
     ) {
         BigDecimal price =
-                basePriceService.getBasePrice(
+                pricingService.calculateEffectivePrice(
                         item.getVariant()
                 );
 

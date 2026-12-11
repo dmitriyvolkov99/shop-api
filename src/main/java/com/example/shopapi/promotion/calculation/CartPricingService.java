@@ -1,6 +1,6 @@
 package com.example.shopapi.promotion.calculation;
 
-import com.example.shopapi.card.entities.Cart;
+import com.example.shopapi.cart.entities.Cart;
 import com.example.shopapi.product.services.ProductPricingService;
 import com.example.shopapi.promotion.engine.AppliedPromotion;
 import com.example.shopapi.promotion.engine.PromotionContext;
@@ -12,6 +12,13 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.util.List;
 
+/**
+ * Pricing order:
+ * 1. base price (variant price, otherwise product price)
+ * 2. catalog discounts (brand / category / product) -> effective price
+ * 3. promotions, calculated from effective prices
+ * 4. coupon, applied to the order total after promotions
+ */
 @Service
 @RequiredArgsConstructor
 public class CartPricingService {

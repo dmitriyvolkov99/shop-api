@@ -1,6 +1,6 @@
 package com.example.shopapi.promotion.buyXgetY;
 
-import com.example.shopapi.card.entities.CartItem;
+import com.example.shopapi.cart.entities.CartItem;
 import com.example.shopapi.product.services.ProductBasePriceService;
 import com.example.shopapi.promotion.engine.PromotionContext;
 import com.example.shopapi.promotion.enums.PromotionTargetType;

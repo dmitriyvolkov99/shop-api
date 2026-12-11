@@ -1,6 +1,6 @@
 package com.example.shopapi.order.dto;
 
-import com.example.shopapi.card.dto.CartResponse;
+import com.example.shopapi.cart.dto.CartResponse;
 
 import java.util.List;
 

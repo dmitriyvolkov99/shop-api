@@ -1,6 +1,7 @@
 package com.example.shopapi.user.controllers;
 
 import com.example.shopapi.auth.services.CurrentUserService;
+import com.example.shopapi.common.exception.runtime.BadRequestException;
 import com.example.shopapi.user.CustomUserPrincipal;
 import com.example.shopapi.user.dto.MeResponse;
 import com.example.shopapi.user.dto.UpdateUserProfileRequest;
@@ -27,10 +28,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Set;
+
 @RestController
 @RequestMapping("/users")
 @RequiredArgsConstructor
 public class UserController {
+
+    private static final int MAX_PAGE_SIZE = 50;
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("id", "username", "email", "role");
 
     private final UserFacade userFacade;
     private final CurrentUserService currentUserService;
@@ -51,17 +57,21 @@ public class UserController {
             @RequestParam(required = false) String email,
             @RequestParam(required = false) UserRole role,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "id") String sortBy
     ) {
+        if (!ALLOWED_SORT_FIELDS.contains(sortBy)) {
+            throw new BadRequestException("Unsupported sort field: " + sortBy);
+        }
+
         UserFilter filter = new UserFilter();
         filter.setUsername(username);
         filter.setEmail(email);
         filter.setRole(role);
 
         Pageable pageable = PageRequest.of(
-                page,
-                size,
+                Math.max(page, 0),
+                Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
                 Sort.by(sortBy)
         );
 

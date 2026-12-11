@@ -18,6 +18,7 @@ import java.util.List;
 @Slf4j
 @Component
 @RequiredArgsConstructor
+@Transactional
 public class ProductDiscountFacade {
     private final ProductVariantService productVariantService;
     private final ProductDiscountService discountService;

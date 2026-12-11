@@ -1,6 +1,6 @@
 package com.example.shopapi.promotion.calculation;
 
-import com.example.shopapi.card.entities.Cart;
+import com.example.shopapi.cart.entities.Cart;
 import com.example.shopapi.product.services.ProductPricingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
