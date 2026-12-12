@@ -28,7 +28,6 @@ public class ProductVariantController {
     private final ProductVariantFacade facade;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('USER','ADMIN')")
     public List<ProductVariantResponse> getVariants(
             @PathVariable Long productId
     ) {

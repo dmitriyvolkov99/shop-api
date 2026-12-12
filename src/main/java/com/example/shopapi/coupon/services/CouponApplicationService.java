@@ -1,5 +1,6 @@
 package com.example.shopapi.coupon.services;
 
+import com.example.shopapi.common.infrastructure.redis.ratelimit.RedisRateLimitService;
 import com.example.shopapi.coupon.dto.CouponApplicationRequest;
 import com.example.shopapi.coupon.dto.CouponApplicationResult;
 import com.example.shopapi.coupon.entities.Coupon;
@@ -10,21 +11,32 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
+@Transactional
 public class CouponApplicationService {
 
     private final CouponService couponService;
     private final CouponUsageRepository usageRepository;
+    private final RedisRateLimitService rateLimitService;
+
 
     public CouponApplicationResult apply(
             CouponApplicationRequest request
     ) {
+        if (!rateLimitService.tryConsume(
+                "ratelimit:coupon:" + request.user().getId(),
+                10,
+                Duration.ofMinutes(1)
+        )) {
+            throw new BadRequestException("Too many coupon attempts, try again later");
+        }
+
         Coupon coupon =
-                couponService.getByCode(
+                couponService.getByCodeForUpdate(
                         request.code()
                 );
 
@@ -54,7 +66,7 @@ public class CouponApplicationService {
                 LocalDateTime.now();
 
         if (!coupon.isApplicable(now)) {
-            throw new BadRequestException("Coupon is not active");
+            throw new BadRequestException("Invalid coupon");
         }
 
         if (!coupon.satisfiesMinimumOrder(request.orderTotal())) {

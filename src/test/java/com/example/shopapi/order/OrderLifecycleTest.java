@@ -8,6 +8,7 @@ import com.example.shopapi.cart.repositories.CartRepository;
 import com.example.shopapi.category.Category;
 import com.example.shopapi.category.CategoryRepository;
 import com.example.shopapi.checkout.dto.CheckoutRequest;
+import com.example.shopapi.common.exception.business.ReturnStatusException;
 import com.example.shopapi.order.dto.CustomerOrderResponse;
 import com.example.shopapi.order.enums.CustomerOrderStatus;
 import com.example.shopapi.order.services.CustomerOrderFacade;
@@ -19,6 +20,7 @@ import com.example.shopapi.product.repositories.ProductRepository;
 import com.example.shopapi.productVariant.entities.ProductVariant;
 import com.example.shopapi.productVariant.repositories.ProductVariantRepository;
 import com.example.shopapi.returnProducts.ReturnFacade;
+import com.example.shopapi.returnProducts.ReturnFilter;
 import com.example.shopapi.returnProducts.ReturnStatus;
 import com.example.shopapi.returnProducts.dto.ReturnRequestCreate;
 import com.example.shopapi.returnProducts.dto.ReturnResponse;
@@ -38,6 +40,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -49,6 +52,7 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 
 /**
  * Runs WITHOUT a surrounding transaction (like production, where
@@ -305,5 +309,66 @@ class OrderLifecycleTest extends IntegrationTest {
         cart.addItem(item);
 
         cartRepository.saveAndFlush(cart);
+    }
+
+    @Test
+    void should_cancel_return_reopen_it_and_store_rejection_reason() {
+        Long orderId = deliveredOrder();
+
+        authenticateAs(customer);
+        ReturnResponse first = returnFacade.create(
+                orderId,
+                new ReturnRequestCreate("Changed my mind")
+        );
+
+        returnFacade.cancel(first.id());
+
+        CustomerOrderResponse afterCancel = orderFacade.getOrderById(orderId);
+        assertThat(afterCancel.status()).isEqualTo(CustomerOrderStatus.DELIVERED);
+        assertThat(afterCancel.returnStatus()).isEqualTo(ReturnStatus.CANCELLED);
+
+        authenticateAs(admin);
+        assertThatThrownBy(() -> returnFacade.approve(first.id()))
+                .isInstanceOf(ReturnStatusException.class);
+
+        authenticateAs(customer);
+        ReturnResponse reopened = returnFacade.create(
+                orderId,
+                new ReturnRequestCreate("Item is damaged")
+        );
+        assertThat(reopened.id()).isEqualTo(first.id());
+        assertThat(reopened.status()).isEqualTo(ReturnStatus.REQUESTED);
+
+        authenticateAs(admin);
+        returnFacade.reject(reopened.id(), "No visible damage");
+
+        authenticateAs(customer);
+        ReturnResponse rejected = returnFacade
+                .getMyReturns(new ReturnFilter(), PageRequest.of(0, 10))
+                .getContent()
+                .get(0);
+
+        assertThat(rejected.status()).isEqualTo(ReturnStatus.REJECTED);
+        assertThat(rejected.rejectionReason()).isEqualTo("No visible damage");
+        assertThat(orderFacade.getOrderById(orderId).status())
+                .isEqualTo(CustomerOrderStatus.DELIVERED);
+    }
+
+    private Long deliveredOrder() {
+        authenticateAs(customer);
+        Long orderId = orderFacade.createOrder(checkoutRequest()).id();
+        paymentFacade.pay(orderId);
+
+        Long shipmentId = shipmentRepository
+                .findByOrderId(orderId)
+                .orElseThrow()
+                .getId();
+
+        authenticateAs(admin);
+        shipmentFacade.process(shipmentId);
+        shipmentFacade.ship(shipmentId, new ShipRequest("DHL", "TRACK-123"));
+        shipmentFacade.deliver(shipmentId);
+
+        return orderId;
     }
 }

@@ -18,6 +18,7 @@ import com.example.shopapi.auth.services.AuthorizationService;
 import com.example.shopapi.auth.services.CurrentUserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -65,7 +66,14 @@ public class ReviewFacadeService {
         review.setProduct(product);
         review.setStatus(ReviewStatus.APPROVED);
 
-        reviewService.save(review);
+        try {
+            reviewService.save(review);
+        } catch (DataIntegrityViolationException e) {
+            throw new ReviewAlreadyExistsException(
+                    currentUser.getId(),
+                    productId
+            );
+        }
 
         refreshRating(product);
 

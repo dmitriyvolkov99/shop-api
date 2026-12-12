@@ -1,7 +1,9 @@
 package com.example.shopapi.coupon.repositories;
 
 import com.example.shopapi.coupon.entities.Coupon;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -36,4 +38,12 @@ public interface CouponRepository
        and c.usedCount > 0
 """)
     int decreaseUsage(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from Coupon c where lower(c.code) = lower(:code)")
+    Optional<Coupon> findByCodeForUpdate(@Param("code") String code);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from Coupon c where c.id = :id")
+    Optional<Coupon> findByIdForUpdate(@Param("id") Long id);
 }

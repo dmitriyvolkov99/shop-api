@@ -83,11 +83,17 @@ public class ReturnFacade {
         log.info("Return is approved");
     }
 
-    public void reject(Long id){
+    public void reject(Long id, String reason){
         ReturnRequest request = returnService.getByIdForUpdate(id);
-        workflowService.reject(request);
-
+        workflowService.reject(request, reason);
         log.info("Return is rejected");
+    }
+
+    public void cancel(Long id){
+        ReturnRequest request = returnService.getByIdForUpdate(id);
+        authorizationService.requireOrderAccess(request.getOrder());
+        workflowService.cancel(request);
+        log.info("Return is cancelled");
     }
 
     public void complete(Long id){

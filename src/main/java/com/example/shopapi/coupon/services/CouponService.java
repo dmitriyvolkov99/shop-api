@@ -6,6 +6,7 @@ import com.example.shopapi.coupon.entities.Coupon;
 import com.example.shopapi.common.exception.runtime.BadRequestException;
 import com.example.shopapi.coupon.CouponMapper;
 import com.example.shopapi.coupon.repositories.CouponRepository;
+import com.example.shopapi.coupon.repositories.CouponUsageRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +21,8 @@ public class CouponService {
     private final CouponRepository repository;
     private final CouponMapper mapper;
     private final CouponValidationService validationService;
+    private final CouponUsageRepository usageRepository;
+
 
     @Transactional(readOnly = true)
     public List<Coupon> getCoupons() {
@@ -54,6 +57,8 @@ public class CouponService {
             CreateCouponRequest request
     ) {
         Coupon coupon = mapper.toEntity(request);
+        coupon.setCode(coupon.getCode().trim());
+
         validationService.validateForCreate(coupon);
 
         return repository.save(coupon);
@@ -67,6 +72,8 @@ public class CouponService {
 
         mapper.updateEntity(request, coupon);
 
+        coupon.setCode(coupon.getCode().trim());
+
         validationService.validateForUpdate(
                 coupon,
                 previousCode
@@ -78,6 +85,20 @@ public class CouponService {
     public void delete(
             Coupon coupon
     ) {
+        if (coupon.getUsedCount() > 0
+                || usageRepository.countByCouponId(coupon.getId()) > 0) {
+            throw new BadRequestException(
+                    "Coupon has been used and cannot be deleted. Deactivate it instead"
+            );
+        }
+
         repository.delete(coupon);
+    }
+
+    public Coupon getByCodeForUpdate(String code) {
+        return repository.findByCodeForUpdate(code.trim())
+                .orElseThrow(() ->
+                        new BadRequestException("Invalid coupon")
+                );
     }
 }

@@ -26,8 +26,7 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     );
 
     @EntityGraph(attributePaths = {
-            "user",
-            "images"
+            "user"
     })
     Page<Review> findByProductIdAndStatus(
             Long productId,
@@ -36,8 +35,7 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     );
 
     @EntityGraph(attributePaths = {
-            "user",
-            "images"
+            "user"
     })
     Page<Review> findByUserId(
             Long userId,

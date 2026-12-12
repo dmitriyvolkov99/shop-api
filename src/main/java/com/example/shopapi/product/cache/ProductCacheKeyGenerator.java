@@ -12,15 +12,30 @@ public class ProductCacheKeyGenerator {
             ProductFilter filter,
             Pageable pageable
     ) {
+        String attributes = filter.getAttributes() == null
+                ? ""
+                : new java.util.TreeMap<>(filter.getAttributes())
+                .entrySet().stream()
+                .map(e -> e.getKey() + "=" + e.getValue().stream().sorted().toList())
+                .collect(java.util.stream.Collectors.joining(","));
+
         String raw =
                 String.join(":",
                         String.valueOf(filter.getSearch()),
                         String.valueOf(filter.getCategoryId()),
+                        String.valueOf(filter.getUserId()),
                         String.valueOf(filter.getMinPrice()),
                         String.valueOf(filter.getMaxPrice()),
                         String.valueOf(filter.getStatus()),
-                        pageable.getPageNumber()+"",
-                        pageable.getPageSize()+"",
+                        String.valueOf(filter.getBrand()),
+                        String.valueOf(filter.getSku()),
+                        String.valueOf(filter.getMinRating()),
+                        String.valueOf(filter.getInStock()),
+                        String.valueOf(filter.getDiscounted()),
+                        String.valueOf(filter.getSort()),
+                        attributes,
+                        pageable.getPageNumber() + "",
+                        pageable.getPageSize() + "",
                         pageable.getSort().toString()
                 );
 

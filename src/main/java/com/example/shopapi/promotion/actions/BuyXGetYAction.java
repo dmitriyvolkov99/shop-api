@@ -159,7 +159,7 @@ public class BuyXGetYAction implements PromotionAction {
                 );
 
 
-        return switch(config.getRewardType()) {
+        BigDecimal discount = switch(config.getRewardType()) {
             case FREE ->
                     totalPrice;
 
@@ -181,6 +181,8 @@ public class BuyXGetYAction implements PromotionAction {
                             )
                             .min(totalPrice);
         };
+
+        return discount.setScale(2, RoundingMode.HALF_UP);
     }
 
     private int calculateFreeQuantity(

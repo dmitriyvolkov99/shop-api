@@ -16,6 +16,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 
 @Entity
@@ -193,11 +194,17 @@ public class Coupon {
                 isPercent()
                         ? orderTotal
                         .multiply(discountValue)
-                        .divide(BigDecimal.valueOf(100))
+                        .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
                         : discountValue;
 
         discount = limitDiscount(discount);
 
-        return discount.min(orderTotal);
+        return discount.min(orderTotal).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    public void decreaseUsage() {
+        if (usedCount > 0) {
+            usedCount--;
+        }
     }
 }

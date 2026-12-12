@@ -9,6 +9,7 @@ public record ReturnResponse(
         Long orderId,
         ReturnStatus status,
         String reason,
+        String rejectionReason,
         LocalDateTime approvedAt,
         LocalDateTime completedAt
 ){}

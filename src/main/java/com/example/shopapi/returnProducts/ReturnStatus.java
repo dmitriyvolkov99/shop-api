@@ -102,7 +102,8 @@ public enum ReturnStatus {
 
             case REQUESTED ->
                     target == APPROVED
-                            || target == REJECTED;
+                            || target == REJECTED
+                            || target == CANCELLED;
 
             case APPROVED ->
                     target == COMPLETED

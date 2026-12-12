@@ -67,11 +67,6 @@ public class UserService {
     }
 
     @Transactional
-    public void delete(User user) {
-        userRepository.delete(user);
-    }
-
-    @Transactional
     public User create(
             UserCreateRequest request
     ) {

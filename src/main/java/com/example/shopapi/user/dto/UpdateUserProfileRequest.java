@@ -25,14 +25,7 @@ public record UpdateUserProfileRequest(
                 regexp = "^\\+?[0-9]{10,15}$",
                 message = "Invalid phone number"
         )
-        String phone,
-
-
-        @Size(
-                max = 500,
-                message = "Avatar URL too long"
-        )
-        String avatarUrl
+        String phone
 
 ) {
 }

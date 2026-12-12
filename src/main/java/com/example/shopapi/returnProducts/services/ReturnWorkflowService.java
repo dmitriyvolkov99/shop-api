@@ -26,11 +26,18 @@ public class ReturnWorkflowService {
 
 
     public void reject(
+            ReturnRequest request,
+            String reason
+    ){
+        returnService.reject(request, reason);
+        request.getOrder()
+                .rejectReturn();
+    }
+
+    public void cancel(
             ReturnRequest request
     ){
-
-        returnService.reject(request);
-
+        returnService.cancel(request);
         request.getOrder()
                 .rejectReturn();
     }

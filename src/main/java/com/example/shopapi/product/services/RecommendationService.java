@@ -79,7 +79,10 @@ public class RecommendationService {
 
         return productRepository.findAll(
                 specification,
-                pageable
+                PageRequest.of(
+                        pageable.getPageNumber(),
+                        pageable.getPageSize()
+                )
         );
     }
 

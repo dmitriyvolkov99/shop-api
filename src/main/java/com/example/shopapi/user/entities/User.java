@@ -56,11 +56,7 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     private long tokenVersion = 0;
 
-    @OneToMany(
-            mappedBy = "user",
-            cascade = CascadeType.ALL,
-            orphanRemoval = true
-    )
+    @OneToMany(mappedBy = "user")
     private List<CustomerOrder> orders = new ArrayList<>();
 
 

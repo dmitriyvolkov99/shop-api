@@ -1,5 +1,7 @@
 package com.example.shopapi.wishlist;
 
+import com.example.shopapi.common.exception.notFound.ProductNotFoundException;
+import com.example.shopapi.product.enums.ProductStatus;
 import com.example.shopapi.product.services.ProductEventService;
 import com.example.shopapi.product.services.ProductService;
 import com.example.shopapi.product.entities.Product;
@@ -42,6 +44,10 @@ public class WishlistService {
 
         Product product = productService.getProduct(productId);
 
+        if (product.getStatus() != ProductStatus.ACTIVE) {
+            throw new ProductNotFoundException(productId);
+        }
+
         WishlistItem item = new WishlistItem();
         item.setUser(user);
         item.setProduct(product);
@@ -53,7 +59,11 @@ public class WishlistService {
                 ProductEventType.WISHLIST
         );
 
-        wishlistRepository.save(item);
+        try {
+            wishlistRepository.saveAndFlush(item);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            throw new WishlistItemAlreadyExistsException(productId);
+        }
     }
 
     public void remove(

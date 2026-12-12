@@ -11,6 +11,8 @@ import com.example.shopapi.user.dto.UserCreateRequest;
 import com.example.shopapi.user.dto.UserProfileResponse;
 import com.example.shopapi.user.dto.UserResponse;
 import com.example.shopapi.user.dto.UserUpdateRequest;
+import com.example.shopapi.user.services.UserAccountService;
+import com.example.shopapi.user.services.UserAvatarService;
 import com.example.shopapi.user.services.UserProfileService;
 import com.example.shopapi.user.services.UserService;
 import com.example.shopapi.user.entities.User;
@@ -21,6 +23,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.mail.MailException;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 @Slf4j
 @Service
@@ -36,6 +39,8 @@ public class UserFacade {
     private final EmailVerificationService emailVerificationService;
     private final MailService mailService;
     private final AuthLinkBuilder authLinkBuilder;
+    private final UserAccountService userAccountService;
+    private final UserAvatarService userAvatarService;
 
     public UserResponse create(UserCreateRequest request) {
         User user = userService.create(request);
@@ -95,11 +100,19 @@ public class UserFacade {
     }
 
     public void delete(Long id) {
-        User user = userService.getUser(id);
-        authorizationService.requireUserAccess(user);
-        userService.delete(user);
-
+        authorizationService.requireOwner(id);
+        userAccountService.deleteAccount(id);
         log.info("User is deleted");
+    }
+
+    public void block(Long id) {
+        authorizationService.requireAdmin();
+        userAccountService.block(id);
+    }
+
+    public void unblock(Long id) {
+        authorizationService.requireAdmin();
+        userAccountService.unblock(id);
     }
 
     public UserProfileResponse getMyProfile() {
@@ -114,5 +127,18 @@ public class UserFacade {
         log.info("User profile is updated");
 
         return userProfileService.updateMyProfile(userId, request);
+    }
+
+    public UserProfileResponse uploadAvatar(MultipartFile file) {
+        Long userId = currentUserService.getCurrentUserId();
+        userAvatarService.upload(userId, file);
+        log.info("User avatar is updated");
+        return userProfileService.getMyProfile(userId);
+    }
+
+    public void deleteAvatar() {
+        Long userId = currentUserService.getCurrentUserId();
+        userAvatarService.delete(userId);
+        log.info("User avatar is deleted");
     }
 }

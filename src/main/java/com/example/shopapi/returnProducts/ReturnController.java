@@ -1,5 +1,6 @@
 package com.example.shopapi.returnProducts;
 
+import com.example.shopapi.returnProducts.dto.ReturnRejectRequest;
 import com.example.shopapi.returnProducts.dto.ReturnRequestCreate;
 import com.example.shopapi.returnProducts.dto.ReturnResponse;
 import jakarta.validation.Valid;
@@ -83,9 +84,19 @@ public class ReturnController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasRole('ADMIN')")
     public void reject(
+            @PathVariable Long id,
+            @Valid @RequestBody ReturnRejectRequest request
+    ){
+        facade.reject(id, request.reason());
+    }
+
+    @PatchMapping("/{id}/cancel")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('USER')")
+    public void cancel(
             @PathVariable Long id
     ){
-        facade.reject(id);
+        facade.cancel(id);
     }
 
     @PatchMapping("/{id}/complete")

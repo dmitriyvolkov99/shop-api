@@ -1,12 +1,15 @@
 package com.example.shopapi.common.infrastructure.redis;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.Cursor;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -232,9 +235,18 @@ public class RedisService {
     public void deleteByPattern(
             String pattern
     ) {
-        Set<String> keys = redisTemplate.keys(pattern);
+        ScanOptions options = ScanOptions.scanOptions()
+                .match(pattern)
+                .count(500)
+                .build();
 
-        if(keys != null && !keys.isEmpty()) {
+        List<String> keys = new ArrayList<>();
+
+        try (Cursor<String> cursor = redisTemplate.scan(options)) {
+            cursor.forEachRemaining(keys::add);
+        }
+
+        if (!keys.isEmpty()) {
             redisTemplate.delete(keys);
         }
     }

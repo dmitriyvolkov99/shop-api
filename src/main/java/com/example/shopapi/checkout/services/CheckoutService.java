@@ -60,9 +60,9 @@ public class CheckoutService {
         createShipment(order);
 
         CustomerOrder saved = customerOrderService.save(order);
+        couponUsageService.recordIfPresent(saved);
 
         reserveInventory(saved, cart);
-        couponUsageService.recordIfPresent(saved);
         cartService.clear(cart);
         return saved;
     }

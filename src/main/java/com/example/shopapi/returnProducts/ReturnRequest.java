@@ -50,13 +50,34 @@ public class ReturnRequest extends BaseEntity {
 
     private LocalDateTime completedAt;
 
+    @Column(length = 1000)
+    private String rejectionReason;
+
     public void approve() {
         changeStatus(ReturnStatus.APPROVED);
         approvedAt = LocalDateTime.now();
     }
 
-    public void reject() {
+    public void reject(String reason) {
         changeStatus(ReturnStatus.REJECTED);
+        rejectionReason = reason;
+    }
+
+    public void cancel() {
+        changeStatus(ReturnStatus.CANCELLED);
+    }
+
+    public void reopen(String newReason) {
+        if (status != ReturnStatus.CANCELLED) {
+            throw new ReturnStatusException(
+                    "Only a cancelled return can be reopened"
+            );
+        }
+
+        status = ReturnStatus.REQUESTED;
+        reason = newReason;
+        approvedAt = null;
+        rejectionReason = null;
     }
 
     public void complete() {

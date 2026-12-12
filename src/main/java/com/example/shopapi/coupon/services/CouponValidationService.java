@@ -74,6 +74,14 @@ public class CouponValidationService {
     private void validateLimits(
             Coupon coupon
     ) {
+        if (coupon.getUsageLimit() != null
+                && coupon.getUsedCount() != null
+                && coupon.getUsedCount() > coupon.getUsageLimit()) {
+            throw new BadRequestException(
+                    "Usage limit cannot be less than already used count"
+            );
+        }
+
         if (coupon.getUsageLimit() != null) {
             ValidationUtils.requirePositive(
                     coupon.getUsageLimit(),

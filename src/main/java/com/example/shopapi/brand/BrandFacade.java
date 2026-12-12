@@ -1,8 +1,11 @@
 package com.example.shopapi.brand;
 
+import com.example.shopapi.auth.services.AuthorizationService;
 import com.example.shopapi.brand.dto.BrandResponse;
 import com.example.shopapi.brand.dto.CreateBrandRequest;
 import com.example.shopapi.brand.dto.UpdateBrandRequest;
+import com.example.shopapi.common.exception.notFound.BrandNotFoundException;
+import com.example.shopapi.product.cache.ProductListCacheService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -17,10 +20,14 @@ public class BrandFacade {
 
     private final BrandService brandService;
     private final BrandMapper mapper;
+    private final AuthorizationService authorizationService;
+    private final ProductListCacheService productListCacheService;
 
     @Transactional(readOnly = true)
     public List<BrandResponse> getBrands() {
-        return brandService.getBrands()
+        return (canSeeInactive()
+                ? brandService.getBrands()
+                : brandService.getActiveBrands())
                 .stream()
                 .map(mapper::toResponse)
                 .toList();
@@ -38,7 +45,13 @@ public class BrandFacade {
     public BrandResponse getBrand(
             Long id
     ) {
-        return mapper.toResponse(brandService.getBrand(id));
+        Brand brand = brandService.getBrand(id);
+
+        if (!brand.isActive() && !canSeeInactive()) {
+            throw new BrandNotFoundException(id);
+        }
+
+        return mapper.toResponse(brand);
     }
 
     @Transactional
@@ -82,6 +95,8 @@ public class BrandFacade {
         Brand brand = brandService.getBrand(id);
         brandService.activate(brand);
 
+        productListCacheService.evictAll();
+
         log.info("Brand is activated");
     }
 
@@ -92,6 +107,13 @@ public class BrandFacade {
         Brand brand = brandService.getBrand(id);
         brandService.deactivate(brand);
 
+        productListCacheService.evictAll();
+
         log.info("Brand is deactivated");
+    }
+
+    private boolean canSeeInactive() {
+        return authorizationService.isAuthenticated()
+                && authorizationService.isAdmin();
     }
 }

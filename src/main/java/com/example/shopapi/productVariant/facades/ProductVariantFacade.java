@@ -1,6 +1,7 @@
 package com.example.shopapi.productVariant.facades;
 
 import com.example.shopapi.product.services.ProductService;
+import com.example.shopapi.product.services.ProductVisibilityService;
 import com.example.shopapi.productVariant.dto.CreateProductVariantRequest;
 import com.example.shopapi.productVariant.dto.ProductVariantResponse;
 import com.example.shopapi.productVariant.dto.UpdateProductVariantRequest;
@@ -26,6 +27,8 @@ public class ProductVariantFacade {
     private final ProductVariantService variantService;
     private final AuthorizationService authorizationService;
     private final ProductVariantResponseService productVariantResponseService;
+    private final ProductVisibilityService visibilityService;
+
 
     public ProductVariantResponse createVariant(
             Long productId,
@@ -49,6 +52,8 @@ public class ProductVariantFacade {
     public List<ProductVariantResponse> getVariants(
             Long productId
     ) {
+        visibilityService.requireVisible(getProduct(productId));
+
         return variantService.getVariants(productId)
                 .stream()
                 .map(productVariantResponseService::toResponse)

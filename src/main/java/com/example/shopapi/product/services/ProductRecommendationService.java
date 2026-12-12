@@ -159,7 +159,7 @@ public class ProductRecommendationService {
         return new PageImpl<>(
                 products,
                 pageable,
-                products.size()
+                pageable.getOffset() + products.size()
         );
     }
 }

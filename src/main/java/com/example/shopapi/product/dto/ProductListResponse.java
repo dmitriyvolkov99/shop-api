@@ -17,4 +17,10 @@ public record ProductListResponse(
         Integer reviewCount,
         boolean favorite
 ) {
+    public ProductListResponse withFavorite(boolean favorite) {
+        return new ProductListResponse(
+                id, name, price, brand, category, seller,
+                status, mainImage, averageRating, reviewCount, favorite
+        );
+    }
 }

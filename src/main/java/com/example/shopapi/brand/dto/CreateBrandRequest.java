@@ -12,9 +12,9 @@ public record CreateBrandRequest(
         @Size(max = 1000, message = "Описание не должно превышать {max} символов")
         String description,
 
-        @URL(message = "Ссылка на логотип должна быть валидным URL")
+        @URL(regexp = "^https?://.*", message = "Ссылка на логотип должна быть валидным URL")
         String logoUrl,
 
-        @URL(message = "Ссылка на сайт должна быть валидным URL")
+        @URL(regexp = "^https?://.*", message = "Ссылка на сайт должна быть валидным URL")
         String website
 ) {}

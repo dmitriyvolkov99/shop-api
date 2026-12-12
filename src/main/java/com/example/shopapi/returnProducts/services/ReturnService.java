@@ -83,10 +83,18 @@ public class ReturnService {
             );
         }
 
-        if(order.getReturnRequest() != null){
-            throw new ReturnStatusException(
-                    "Return already exists"
-            );
+        ReturnRequest existing = order.getReturnRequest();
+
+        if (existing != null) {
+            if (existing.getStatus() != ReturnStatus.CANCELLED) {
+                throw new ReturnStatusException(
+                        "Return already exists"
+                );
+            }
+
+            order.requestReturn();
+            existing.reopen(reason);
+            return existing;
         }
 
         ReturnRequest request = new ReturnRequest();
@@ -107,9 +115,16 @@ public class ReturnService {
     }
 
     public void reject(
+            ReturnRequest request,
+            String reason
+    ){
+        request.reject(reason);
+    }
+
+    public void cancel(
             ReturnRequest request
     ){
-        request.reject();
+        request.cancel();
     }
 
     public void complete(

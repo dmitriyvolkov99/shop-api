@@ -58,7 +58,7 @@ public final class ReturnSpecification {
             Boolean active
     ) {
         if (!Boolean.TRUE.equals(active)) {
-            return null;
+            return (root, query, cb) -> null;
         }
 
         return hasStatuses(
@@ -72,8 +72,9 @@ public final class ReturnSpecification {
             Boolean finished
     ) {
         if (!Boolean.TRUE.equals(finished)) {
-            return null;
+            return (root, query, cb) -> null;
         }
+
 
         return hasStatuses(
                 Arrays.stream(ReturnStatus.values())

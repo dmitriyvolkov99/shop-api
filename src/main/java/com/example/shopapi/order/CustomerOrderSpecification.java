@@ -178,7 +178,7 @@ public class CustomerOrderSpecification {
             Boolean active
     ) {
         if (!Boolean.TRUE.equals(active)) {
-            return null;
+            return (root, query, cb) -> null;
         }
 
         return hasStatuses(
@@ -192,7 +192,7 @@ public class CustomerOrderSpecification {
             Boolean history
     ) {
         if (!Boolean.TRUE.equals(history)) {
-            return null;
+            return (root, query, cb) -> null;
         }
 
         return hasStatuses(

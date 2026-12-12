@@ -10,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,12 +28,6 @@ public class PromotionDiscountAllocator {
         Map<Long, BigDecimal> result = new HashMap<>();
 
         for (AppliedPromotion applied : priceResult.appliedPromotions()) {
-            BigDecimal discount = applied.result().discountAmount();
-
-            if (discount.compareTo(BigDecimal.ZERO) <= 0) {
-                continue;
-            }
-
             Promotion promotion = applied.promotion();
 
             List<CartItem> items = cartItemFinder.findItems(
@@ -43,21 +36,32 @@ public class PromotionDiscountAllocator {
                     promotion.getTargetId()
             );
 
-            BigDecimal subtotal = items.stream()
+            List<BigDecimal> totals = items.stream()
                     .map(this::lineTotal)
+                    .toList();
+
+            BigDecimal subtotal = totals.stream()
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-            if (subtotal.compareTo(BigDecimal.ZERO) <= 0) {
+            if (subtotal.signum() <= 0) {
                 continue;
             }
 
-            for (CartItem item : items) {
-                BigDecimal share = lineTotal(item)
-                        .divide(subtotal, 4, RoundingMode.HALF_UP);
+            // скидка не может превышать сумму подходящих позиций
+            BigDecimal discount = applied.result()
+                    .discountAmount()
+                    .min(subtotal);
 
+            if (discount.signum() <= 0) {
+                continue;
+            }
+
+            List<BigDecimal> shares = MoneySplitter.split(discount, totals);
+
+            for (int i = 0; i < items.size(); i++) {
                 result.merge(
-                        item.getVariant().getId(),
-                        discount.multiply(share),
+                        items.get(i).getVariant().getId(),
+                        shares.get(i),
                         BigDecimal::add
                 );
             }

@@ -28,29 +28,43 @@ public class ProductSpecification {
                 return null;
             }
 
-            String pattern = "%" + text.toLowerCase() + "%";
+            String trimmed = text.trim();
+            if (trimmed.length() > 100) {
+                trimmed = trimmed.substring(0, 100);
+            }
+            String pattern = "%" + escapeLike(trimmed.toLowerCase()) + "%";
 
             Join<Product, Brand> brand = root.join("brand");
 
             return cb.or(
                     cb.like(
                             cb.lower(root.get("name")),
-                            pattern
+                            pattern,
+                             '\\'
                     ),
                     cb.like(
                             cb.lower(root.get("description")),
-                            pattern
+                            pattern,
+                            '\\'
                     ),
                     cb.like(
                             cb.lower(brand.get("name")),
-                            pattern
+                            pattern,
+                            '\\'
                     ),
                     cb.like(
                             cb.lower(root.get("sku")),
-                            pattern
+                            pattern,
+                            '\\'
                     )
             );
         };
+    }
+
+    private static String escapeLike(String s) {
+        return s.replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
     }
 
     public static Specification<Product> priceGreaterThan(BigDecimal min) {
@@ -130,7 +144,7 @@ public class ProductSpecification {
             Boolean availableOnly
     ) {
         if (availableOnly == null || !availableOnly) {
-            return null;
+            return (root, query, cb) -> null;
         }
 
         return (root, query, cb) -> {
@@ -348,7 +362,7 @@ public class ProductSpecification {
 
             if(!profile.brandWeights().isEmpty()){
                 predicates.add(
-                        root.join("brand")
+                        root.join("brand", jakarta.persistence.criteria.JoinType.LEFT)
                                 .get("id")
                                 .in(
                                         profile.brandWeights()
@@ -356,6 +370,10 @@ public class ProductSpecification {
                                 )
 
                 );
+            }
+
+            if (predicates.isEmpty()) {
+                return cb.conjunction();
             }
 
             return cb.or(
@@ -421,7 +439,7 @@ public class ProductSpecification {
 
         Expression<Integer> score = cb.literal(0);
 
-        Join<Product, Brand> brand = root.join("brand");
+        Join<Product, Brand> brand = root.join("brand", jakarta.persistence.criteria.JoinType.LEFT);
 
         for (Map.Entry<Long, Integer> entry : profile.brandWeights().entrySet()) {
 
@@ -454,7 +472,7 @@ public class ProductSpecification {
 
         Expression<Integer> score = cb.literal(0);
 
-        Join<Product, Brand> brand = root.join("brand");
+        Join<Product, Brand> brand = root.join("brand", jakarta.persistence.criteria.JoinType.LEFT);
 
         for (Map.Entry<String, Integer> entry : profile.searchWeights().entrySet()) {
 
@@ -541,9 +559,13 @@ public class ProductSpecification {
                             profile
                     );
 
-            query.orderBy(
-                    cb.desc(score)
-            );
+// В count-запросе сортировка не нужна и вызывает ошибку
+            if (!Long.class.equals(query.getResultType())) {
+                query.orderBy(
+                        cb.desc(score),
+                        cb.desc(root.get("id"))
+                );
+            }
 
             return cb.conjunction();
         };

@@ -49,9 +49,9 @@ public class CartItemPricingService {
                         );
 
         BigDecimal totalDiscount =
-                lineDiscount.add(
-                        cartDiscount
-                );
+                lineDiscount
+                        .add(cartDiscount)
+                        .setScale(2, RoundingMode.HALF_UP);
 
         BigDecimal finalSubtotal =
                 originalSubtotal

@@ -58,7 +58,8 @@ public class SecurityConfig {
             "/api/brands",
             "/api/brands/active",
             "/api/brands/{id}",
-            "/uploads/**"
+            "/uploads/**",
+            "/products/{productId}/variants",
     };
 
     @Bean

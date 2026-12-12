@@ -20,6 +20,8 @@ public class CouponUsageService {
     private final CouponUsageRepository repository;
     private final CouponRepository couponRepository;
 
+
+
     public void recordIfPresent(CustomerOrder order) {
         Coupon coupon = order.getCoupon();
         if (coupon == null) {
@@ -40,13 +42,18 @@ public class CouponUsageService {
         repository.save(usage);
     }
 
-    public void releaseIfPresent(CustomerOrder order) {
-        if (order.getCoupon() == null) {
-            return;
-        }
-        repository.findByOrderId(order.getId()).ifPresent(usage -> {
-            repository.delete(usage);
-            couponRepository.decreaseUsage(order.getCoupon().getId());
-        });
+    public void releaseIfPresent(
+            CustomerOrder order
+    ) {
+        repository.findByOrderId(order.getId())
+                .ifPresent(usage -> {
+                    Coupon coupon =
+                            couponRepository
+                                    .findByIdForUpdate(usage.getCoupon().getId())
+                                    .orElseThrow();
+
+                    coupon.decreaseUsage();
+                    repository.delete(usage);
+                });
     }
 }

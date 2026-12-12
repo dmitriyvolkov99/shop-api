@@ -2,6 +2,7 @@ package com.example.shopapi.productVariant.facades;
 
 import com.example.shopapi.product.dto.ImageMetadata;
 import com.example.shopapi.product.services.ProductService;
+import com.example.shopapi.product.services.ProductVisibilityService;
 import com.example.shopapi.productVariant.dto.VariantImageResponse;
 import com.example.shopapi.product.entities.Product;
 import com.example.shopapi.productVariant.entities.ProductVariant;
@@ -28,12 +29,16 @@ public class VariantImageFacade {
     private final AuthorizationService authorizationService;
     private final ImageUploadService imageUploadService;
     private final VariantImageService variantImageService;
+    private final ProductVisibilityService visibilityService;
+
 
     @Transactional(readOnly = true)
     public List<VariantImageResponse> getImages(
             Long productId,
             Long variantId
     ) {
+        visibilityService.requireVisible(productService.getProduct(productId));
+
         ProductVariant variant =
                 productVariantService.getVariant(
                         productId,

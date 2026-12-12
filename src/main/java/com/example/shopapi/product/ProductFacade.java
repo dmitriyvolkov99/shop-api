@@ -26,8 +26,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import com.example.shopapi.wishlist.WishlistService;
+
 
 import java.util.List;
+import java.util.Set;
 
 @Slf4j
 @Service
@@ -44,6 +47,8 @@ public class ProductFacade {
     private final ProductCacheService productCacheService;
     private final ProductListCacheService productListCacheService;
     private final ProductCacheKeyGenerator productCacheKeyGenerator;
+    private final WishlistService wishlistService;
+
 
     @Transactional
     public ProductDetailResponse createProduct(
@@ -71,7 +76,7 @@ public class ProductFacade {
             Long id
     ) {
         ProductDetailResponse cached = productCacheService.get(id);
-        if (cached != null) {
+        if (cached != null && cached.status() != ProductStatus.INACTIVE) {
             requireVisible(cached.status(), id);
             recordView(id);
             return cached;
@@ -113,7 +118,7 @@ public class ProductFacade {
             filter.setStatus(ProductStatus.ACTIVE);
         }
 
-        if (authorizationService.isAuthenticated()) {
+        if (authorizationService.isAuthenticated() && pageable.getPageNumber() == 0) {
             searchHistoryService.save(
                     currentUserService.getCurrentUserEntity(),
                     filter.getSearch()
@@ -133,8 +138,20 @@ public class ProductFacade {
                 );
 
         if (cached != null) {
+            List<ProductListResponse> content = cached.content();
+
+            if (authorizationService.isAuthenticated() && !content.isEmpty()) {
+                Set<Long> favorites = wishlistService.getWishlistProductIds(
+                        currentUserService.getCurrentUserEntity(),
+                        content.stream().map(ProductListResponse::id).toList()
+                );
+                content = content.stream()
+                        .map(p -> p.withFavorite(favorites.contains(p.id())))
+                        .toList();
+            }
+
             return new PageImpl<>(
-                    cached.content(),
+                    content,
                     pageable,
                     cached.totalElements()
             );
@@ -159,7 +176,9 @@ public class ProductFacade {
 
         ProductListResponsePage cachePage =
                 new ProductListResponsePage(
-                        response.getContent(),
+                        response.getContent().stream()
+                                .map(p -> p.withFavorite(false))
+                                .toList(),
                         response.getNumber(),
                         response.getSize(),
                         response.getTotalElements(),

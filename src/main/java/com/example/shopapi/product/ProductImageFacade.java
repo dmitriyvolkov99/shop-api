@@ -7,6 +7,7 @@ import com.example.shopapi.product.entities.Product;
 import com.example.shopapi.product.services.ImageUploadService;
 import com.example.shopapi.product.services.ProductImageService;
 import com.example.shopapi.product.services.ProductService;
+import com.example.shopapi.product.services.ProductVisibilityService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,11 +26,12 @@ public class ProductImageFacade {
     private final AuthorizationService authorizationService;
     private final ProductImageService productImageService;
     private final ImageUploadService imageUploadService;
+    private final ProductVisibilityService visibilityService;
 
     @Transactional(readOnly = true)
     public List<ProductImageResponse> getImages(Long productId) {
         Product product = productService.getProduct(productId);
-
+        visibilityService.requireVisible(product);
         return productImageService.getImages(product);
     }
 
